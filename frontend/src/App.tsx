@@ -9,6 +9,8 @@ import { SettingsModal } from "./components/SettingsModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CATEGORIES, type ShoppingItem, type ShoppingList } from "./types";
 
+const GROUP_BY_CATEGORY_KEY = "mi_despensa_group_by_category";
+
 function Dashboard() {
   const { user } = useAuth();
   const [lists, setLists] = useState<ShoppingList[]>([]);
@@ -17,6 +19,14 @@ function Dashboard() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [groupByCategory, setGroupByCategory] = useState<boolean>(
+    () => localStorage.getItem(GROUP_BY_CATEGORY_KEY) === "true"
+  );
+
+  const handleToggleGroupByCategory = useCallback((enabled: boolean) => {
+    setGroupByCategory(enabled);
+    localStorage.setItem(GROUP_BY_CATEGORY_KEY, enabled ? "true" : "false");
+  }, []);
 
   const loadLists = useCallback(async () => {
     const data = await api.getLists();
@@ -206,7 +216,7 @@ function Dashboard() {
               </span>
             </p>
           </div>
-        ) : (
+        ) : groupByCategory ? (
           <div className="space-y-6">
             {groupedPending.map(([category, catItems]) => (
               <section key={category}>
@@ -228,6 +238,18 @@ function Dashboard() {
                   ))}
                 </div>
               </section>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {pendingItems.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                onToggle={handleToggle}
+                onUpdate={handleUpdate}
+                onDelete={handleDeleteItem}
+              />
             ))}
           </div>
         )}
@@ -262,7 +284,13 @@ function Dashboard() {
         )}
       </main>
 
-      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+      {showSettings && (
+        <SettingsModal
+          groupByCategory={groupByCategory}
+          onToggleGroupByCategory={handleToggleGroupByCategory}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
     </div>
   );
 }

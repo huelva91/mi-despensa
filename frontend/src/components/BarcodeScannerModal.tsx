@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void;
 }
 
-const SCANNER_ELEMENT_ID = "mi-despensa-barcode-reader";
+const SCANNER_ELEMENT_ID = "lixta-barcode-reader";
 
 export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
   const [manualCode, setManualCode] = useState("");

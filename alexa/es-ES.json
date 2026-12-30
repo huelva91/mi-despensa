@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "mi despensa",
+      "invocationName": "lixta",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",

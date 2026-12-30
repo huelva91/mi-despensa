@@ -65,11 +65,11 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
 
   async function handleNativeShare(code: string, listName: string) {
     const url = buildShareLink(code);
-    const shareText = `Únete a mi lista «${listName}» en Mi Despensa con el código ${code}: ${url}`;
+    const shareText = `Únete a mi lista «${listName}» en Lixta con el código ${code}: ${url}`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Lista ${listName} · Mi Despensa`,
+          title: `Lista ${listName} · Lixta`,
           text: shareText,
           url,
         });

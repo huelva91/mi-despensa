@@ -22,7 +22,7 @@ async def _fetch_open_food_facts(code: str) -> dict | None:
     params = {
         "fields": "product_name,product_name_es,generic_name_es,brands,quantity,image_front_small_url"
     }
-    headers = {"User-Agent": "MiDespensa/1.0 (https://github.com/huelva91/mi-despensa)"}
+    headers = {"User-Agent": "Lixta/1.0 (https://github.com/huelva91/mi-despensa)"}
     async with httpx.AsyncClient(timeout=6.0) as client:
         resp = await client.get(url, params=params, headers=headers)
         if resp.status_code == 404:

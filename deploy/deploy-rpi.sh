@@ -27,17 +27,17 @@ source .env
 set +a
 
 if [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
-  echo "Levantando Mi Despensa + Cloudflare Tunnel HTTPS..."
+  echo "Levantando Lixta + Cloudflare Tunnel HTTPS..."
   docker compose --profile tunnel up -d --build
 else
-  echo "Levantando Mi Despensa (Web + API + PostgreSQL)..."
+  echo "Levantando Lixta (Web + API + PostgreSQL)..."
   docker compose up -d --build
 fi
 
 LOCAL_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || echo 'localhost')"
 echo ""
 echo "====================================================="
-echo "  Mi Despensa desplegado correctamente!"
+echo "  Lixta desplegado correctamente!"
 echo "  Web local:  http://${LOCAL_IP}:${APP_PORT:-8080}"
 echo "  API Docs:   http://${LOCAL_IP}:${APP_PORT:-8080}/api/docs"
 echo "  Usuario:    ${SEED_ADMIN_USERNAME:-admin}"

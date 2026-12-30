@@ -112,7 +112,7 @@ def _get_slot(intent: Dict[str, Any], slot_name: str) -> str:
 
 @router.get("")
 async def alexa_health() -> Dict[str, str]:
-    return {"status": "ok", "service": "mi-despensa-alexa"}
+    return {"status": "ok", "service": "lixta-alexa"}
 
 
 @router.post("")
@@ -152,7 +152,7 @@ async def alexa_endpoint(
     if not user:
         return JSONResponse(
             _build_alexa_response(
-                "Para usar Mi Despensa, vincula tu cuenta desde la aplicación de Alexa.",
+                "Para usar Lixta, vincula tu cuenta desde la aplicación de Alexa.",
                 should_end_session=True,
                 link_account_card=True,
             )
@@ -160,7 +160,7 @@ async def alexa_endpoint(
 
     if req_type == "LaunchRequest":
         speech = (
-            "Hola, tu lista de Mi Despensa está lista. "
+            "Hola, Lixta está lista. "
             "Dime qué quieres añadir, por ejemplo: añade dos litros de leche y pan, "
             "o pregúntame qué hay en la lista."
         )
@@ -169,7 +169,7 @@ async def alexa_endpoint(
                 speech,
                 reprompt="Puedes decir: añade huevos y tomates, o qué hay en la lista.",
                 should_end_session=False,
-                card_title="Mi Despensa",
+                card_title="Lixta",
                 card_content=speech,
             )
         )
@@ -240,7 +240,7 @@ async def alexa_endpoint(
         if not recipe:
             return JSONResponse(
                 _build_alexa_response(
-                    f"No encontré ninguna receta o pack llamado {cleaned_recipe or 'ese nombre'} en Mi Despensa.",
+                    f"No encontré ninguna receta o pack llamado {cleaned_recipe or 'ese nombre'} en Lixta.",
                     should_end_session=is_new_session,
                 )
             )

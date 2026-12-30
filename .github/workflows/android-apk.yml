@@ -62,8 +62,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload MiDespensa-debug.apk artifact
+      - name: Upload Lixta-debug.apk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MiDespensa-debug-apk
+          name: Lixta-debug-apk
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk

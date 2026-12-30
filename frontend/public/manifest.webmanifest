@@ -1,6 +1,6 @@
 {
-  "name": "Mi Despensa",
-  "short_name": "Mi Despensa",
+  "name": "Lixta",
+  "short_name": "Lixta",
   "description": "Tu lista de la compra inteligente sincronizada con Alexa",
   "start_url": "/",
   "display": "standalone",

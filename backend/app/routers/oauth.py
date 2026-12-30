@@ -64,17 +64,18 @@ def _render_login_page(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vincular con Alexa · Mi Despensa</title>
+  <title>Vincular con Alexa · Lixta</title>
   <style>
-    body {{ font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#f8fafc;
+    body {{ font-family: system-ui, -apple-system, sans-serif; background:#020617; color:#f8fafc;
             display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:16px; }}
-    .card {{ background:#1e293b; border:1px solid #334155; border-radius:16px; padding:28px;
-             width:100%; max-width:360px; box-shadow:0 20px 50px rgba(0,0,0,.4); }}
-    h1 {{ margin:0 0 6px; font-size:22px; }}
+    .card {{ background:#0f172a; border:1px solid #1e293b; border-radius:20px; padding:28px;
+             width:100%; max-width:360px; box-shadow:0 20px 50px rgba(0,0,0,.45); }}
+    .brand {{ display:flex; align-items:center; gap:12px; margin-bottom:10px; }}
+    h1 {{ margin:0; font-size:22px; letter-spacing:-0.02em; }}
     p {{ margin:0 0 20px; color:#94a3b8; font-size:14px; }}
     label {{ display:block; font-size:13px; color:#cbd5e1; margin-bottom:6px; }}
     input {{ width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px;
-             border:1px solid #475569; background:#0f172a; color:#fff; margin-bottom:14px; font-size:15px; }}
+             border:1px solid #334155; background:#020617; color:#fff; margin-bottom:14px; font-size:15px; }}
     button {{ width:100%; padding:12px; border-radius:10px; border:0; background:#10b981;
               color:#052e16; font-weight:700; font-size:15px; cursor:pointer; }}
     .err {{ background:#7f1d1d; color:#fecaca; padding:10px 12px; border-radius:10px;
@@ -84,7 +85,21 @@ def _render_login_page(
 </head>
 <body>
   <div class="card">
-    <h1>🛒 Mi Despensa</h1>
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="38" height="38">
+        <defs>
+          <linearGradient id="lbg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#047857"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+        <rect width="128" height="128" rx="30" fill="url(#lbg)"/>
+        <path d="M32 34 L32 76 C32 88 43 94 53 87 L97 51" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="49" y="42" width="9.5" height="25" rx="4.75" fill="#d1fae5"/>
+        <rect x="63.5" y="28" width="9.5" height="29" rx="4.75" fill="#ffffff"/>
+        <rect x="78" y="34" width="9.5" height="14" rx="4.75" fill="#a5f3fc"/>
+      </svg>
+      <h1>Lixta</h1>
+    </div>
     <p>Inicia sesión para vincular tu cuenta con Amazon Alexa.</p>
     {err_html}
     {google_block}

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Server, ShoppingBasket, WifiOff } from "lucide-react";
+import { CheckCircle2, Server, WifiOff } from "lucide-react";
 import { api, isNativeApp } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { LixtaLogo } from "./LixtaLogo";
 
 declare global {
   interface Window {
@@ -102,10 +103,8 @@ export function LoginScreen() {
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
       <div className="w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-3xl p-7 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-5">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
-            <ShoppingBasket className="w-8 h-8" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Mi Despensa</h1>
+          <LixtaLogo className="w-16 h-16 rounded-2xl shadow-lg shadow-emerald-500/20 mb-3" />
+          <h1 className="text-2xl font-bold tracking-tight text-white">Lixta</h1>
           <p className="text-sm text-slate-400 mt-1">
             Tu lista de la compra inteligente con Alexa
           </p>

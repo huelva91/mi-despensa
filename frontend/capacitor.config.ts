@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.midespensa.app",
-  appName: "Mi Despensa",
+  appId: "com.lixta.app",
+  appName: "Lixta",
   webDir: "dist",
   android: {
     allowMixedContent: true,

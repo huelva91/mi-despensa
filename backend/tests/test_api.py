@@ -56,7 +56,7 @@ def _alexa_envelope(req_type: str, intent_name: str = "", slots=None, access_tok
     }
 
 
-class TestMiDespensaAPI(unittest.TestCase):
+class TestLixtaAPI(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
         db_file = os.path.join(self.tmpdir.name, "test.db")
@@ -64,7 +64,7 @@ class TestMiDespensaAPI(unittest.TestCase):
         os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{db_file}"
         os.environ["ALEXA_VERIFY_SIGNATURE"] = "false"
         os.environ["GOOGLE_CLIENT_ID"] = "test-google-client-id.apps.googleusercontent.com"
-        os.environ["ALEXA_OAUTH_CLIENT_ID"] = "mi-despensa-alexa"
+        os.environ["ALEXA_OAUTH_CLIENT_ID"] = "lixta-alexa"
         os.environ["ALEXA_OAUTH_CLIENT_SECRET"] = "secret-oauth"
         os.environ["ALEXA_DEV_FALLBACK_USERNAME"] = "admin"
 
@@ -191,19 +191,19 @@ class TestMiDespensaAPI(unittest.TestCase):
         form_page = self.client.get(
             "/oauth/authorize",
             params={
-                "client_id": "mi-despensa-alexa",
+                "client_id": "lixta-alexa",
                 "redirect_uri": "https://pitangui.amazon.com/api/skill/link/M123",
                 "state": "xyz-state",
                 "response_type": "code",
             },
         )
         self.assertEqual(form_page.status_code, 200)
-        self.assertIn("Mi Despensa", form_page.text)
+        self.assertIn("Lixta", form_page.text)
 
         auth_resp = self.client.post(
             "/oauth/authorize",
             data={
-                "client_id": "mi-despensa-alexa",
+                "client_id": "lixta-alexa",
                 "redirect_uri": "https://pitangui.amazon.com/api/skill/link/M123",
                 "state": "xyz-state",
                 "username": "admin",
@@ -223,7 +223,7 @@ class TestMiDespensaAPI(unittest.TestCase):
                 "grant_type": "authorization_code",
                 "code": code,
                 "redirect_uri": "https://pitangui.amazon.com/api/skill/link/M123",
-                "client_id": "mi-despensa-alexa",
+                "client_id": "lixta-alexa",
                 "client_secret": "secret-oauth",
             },
         )

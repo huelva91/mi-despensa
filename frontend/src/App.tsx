@@ -4,7 +4,6 @@ import {
   CloudOff,
   RefreshCw,
   Settings,
-  ShoppingBasket,
   Trash2,
   Wifi,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { BarcodeScannerModal } from "./components/BarcodeScannerModal";
 import { FavoritesStrip } from "./components/FavoritesStrip";
 import { ItemCard } from "./components/ItemCard";
 import { ListSelector } from "./components/ListSelector";
+import { LixtaLogo } from "./components/LixtaLogo";
 import { LoginScreen } from "./components/LoginScreen";
 import { QuickAddBar } from "./components/QuickAddBar";
 import { RecipesModal } from "./components/RecipesModal";
@@ -562,12 +562,10 @@ function Dashboard() {
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-900">
         <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <ShoppingBasket className="w-5 h-5" />
-            </div>
+            <LixtaLogo className="w-9 h-9 rounded-xl shadow-sm shrink-0" />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold leading-tight text-white">Mi Despensa</h1>
+                <h1 className="text-base font-bold leading-tight tracking-tight text-white">Lixta</h1>
                 {wsConnected && !offline && (
                   <span
                     title="Sincronización en tiempo real activa"
@@ -661,7 +659,7 @@ function Dashboard() {
             <p className="text-sm text-slate-400 mt-1">
               Escribe varios productos arriba o pídeselo a Alexa:{" "}
               <span className="text-emerald-400">
-                "Alexa, dile a mi despensa que añada leche y pan"
+                "Alexa, dile a Lixta que añada leche y pan"
               </span>
             </p>
           </div>
@@ -779,8 +777,9 @@ function RootRouter() {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">
-        Cargando Mi Despensa...
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-400 text-sm">
+        <LixtaLogo className="w-12 h-12 rounded-2xl animate-pulse" />
+        <span>Cargando Lixta...</span>
       </div>
     );
   }

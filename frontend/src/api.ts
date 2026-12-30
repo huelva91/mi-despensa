@@ -9,7 +9,7 @@ import type {
 
 const TOKEN_STORAGE_KEY = "mi_despensa_token";
 const SERVER_URL_STORAGE_KEY = "mi_despensa_server_url";
-const DEFAULT_NATIVE_API_URL = "http://192.168.1.128:8081";
+const DEFAULT_NATIVE_API_URL = "https://pihole.tail07848c.ts.net";
 const REQUEST_TIMEOUT_MS = 8000;
 
 export function isNativeApp(): boolean {

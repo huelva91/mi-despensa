@@ -25,14 +25,23 @@ html.light-theme .bg-slate-950\/85 {
   background-color: rgba(255, 255, 255, 0.9) !important;
 }
 html.light-theme .bg-slate-900,
+html.light-theme .bg-slate-900\/95,
 html.light-theme .bg-slate-900\/90,
+html.light-theme .bg-slate-900\/80,
+html.light-theme .bg-slate-900\/70,
 html.light-theme .bg-slate-900\/60,
 html.light-theme .bg-slate-900\/40,
+html.light-theme .bg-slate-900\/35,
 html.light-theme .from-slate-800\/90 {
   background-color: #ffffff !important;
   background-image: none !important;
 }
-html.light-theme .from-rose-950\/70 {
+html.light-theme .from-slate-950 {
+  --tw-gradient-from: #f8fafc !important;
+  --tw-gradient-via: rgba(248, 250, 252, 0.92) !important;
+}
+html.light-theme .from-rose-950\/70,
+html.light-theme .from-rose-950\/75 {
   background-color: #fff1f2 !important;
   background-image: none !important;
 }
@@ -40,6 +49,7 @@ html.light-theme .bg-slate-950\/70,
 html.light-theme .bg-slate-950\/60,
 html.light-theme .bg-slate-950\/40,
 html.light-theme .bg-slate-800,
+html.light-theme .bg-slate-800\/80,
 html.light-theme .bg-slate-800\/60 {
   background-color: #f1f5f9 !important;
 }

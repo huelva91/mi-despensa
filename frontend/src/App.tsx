@@ -5,14 +5,15 @@ import {
   RefreshCw,
   Settings,
   Trash2,
-  Wifi,
+  Users,
 } from "lucide-react";
 import { api, getWebSocketUrl } from "./api";
 import { classifyLocalFallback } from "./catalog";
 import { hapticLight, hapticMedium } from "./haptics";
 import { BarcodeScannerModal } from "./components/BarcodeScannerModal";
 import { FavoritesStrip } from "./components/FavoritesStrip";
-import { ItemCard } from "./components/ItemCard";
+import { ItemCard, PurchasedChip } from "./components/ItemCard";
+import { ItemEditSheet } from "./components/ItemEditSheet";
 import { ListSelector } from "./components/ListSelector";
 import { LixtaLogo } from "./components/LixtaLogo";
 import { LoginScreen } from "./components/LoginScreen";
@@ -44,7 +45,6 @@ const THEME_KEY = "mi_despensa_theme";
 const KEEP_AWAKE_KEY = "mi_despensa_keep_awake";
 
 function Dashboard() {
-  const { user } = useAuth();
   const { t, translateCategory } = useI18n();
   const [lists, setLists] = useState<ShoppingList[]>(() => loadCachedLists());
   const [activeListId, setActiveListId] = useState<string | null>(
@@ -62,6 +62,7 @@ function Dashboard() {
   const [showSettings, setShowSettings] = useState(false);
   const [showRecipes, setShowRecipes] = useState(false);
   const [showBarcode, setShowBarcode] = useState(false);
+  const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [shareListId, setShareListId] = useState<string | null>(null);
   const [groupByCategory, setGroupByCategory] = useState<boolean>(
@@ -556,51 +557,68 @@ function Dashboard() {
     }
   }
 
-  const activeListName =
-    lists.find((l) => l.id === activeListId)?.name || t.defaultListName;
+  const activeList = lists.find((l) => l.id === activeListId);
+  const activeListName = activeList?.name || t.defaultListName;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* Cabecera minimalista de una sola línea (Visual Grid Pro) */}
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-900">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="max-w-3xl mx-auto px-3.5 h-15 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <LixtaLogo className="w-9 h-9 rounded-xl shadow-sm shrink-0" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold leading-tight tracking-tight text-white">Lixta</h1>
-                {wsConnected && !offline && (
-                  <span
-                    title={t.liveSyncTitle}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-medium text-emerald-300"
-                  >
-                    <Wifi className="w-2.5 h-2.5" />
-                    {t.liveBadge}
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-400">
-                {t.helloUser(user?.display_name || user?.username || "")}
-              </p>
-            </div>
+            <ListSelector
+              lists={lists}
+              activeListId={activeListId}
+              onSelect={setActiveListId}
+              onCreate={handleCreateList}
+              onDelete={handleDeleteList}
+              onShare={setShareListId}
+              onJoin={handleJoinList}
+            />
+            <button
+              type="button"
+              onClick={() => syncAll(false)}
+              title={wsConnected && !offline ? t.liveSyncTitle : t.syncNowTitle}
+              className="hidden xs:inline-flex sm:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-semibold text-emerald-400 cursor-pointer shrink-0"
+            >
+              {syncing ? (
+                <RefreshCw className="w-3 h-3 animate-spin" />
+              ) : (
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    wsConnected && !offline ? "bg-emerald-400" : "bg-slate-500"
+                  }`}
+                />
+              )}
+              <span>{t.liveBadge}</span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {activeListId && (
+              <button
+                type="button"
+                onClick={() => setShareListId(activeListId)}
+                title={t.shareListTitle}
+                className="relative inline-flex items-center justify-center w-11 h-11 rounded-xl bg-slate-900/70 border border-slate-800/80 text-slate-300 hover:text-emerald-300 hover:border-emerald-500/40 transition cursor-pointer"
+              >
+                <Users className="w-5 h-5" />
+                {activeList && activeList.member_count > 1 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-bold flex items-center justify-center">
+                    {activeList.member_count}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowRecipes(true)}
               title={t.recipesTitle}
-              className="inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] px-3 rounded-xl bg-slate-900/70 border border-slate-800/80 text-xs font-medium text-slate-200 hover:text-emerald-300 hover:border-emerald-500/40 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-w-[44px] h-11 px-2.5 rounded-xl bg-slate-900/70 border border-slate-800/80 text-xs font-medium text-slate-200 hover:text-emerald-300 hover:border-emerald-500/40 transition cursor-pointer"
             >
               <BookOpen className="w-5 h-5 text-emerald-400" />
               <span className="hidden sm:inline">{t.recipesButton}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => syncAll(false)}
-              title={t.syncNowTitle}
-              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-slate-900/70 border border-slate-800/80 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition cursor-pointer"
-            >
-              <RefreshCw className={`w-5 h-5 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
             </button>
             <button
               type="button"
@@ -614,7 +632,7 @@ function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-4 pb-20">
+      <main className="max-w-3xl mx-auto px-3.5 pt-4 pb-28">
         {offline && (
           <div className="mb-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
@@ -631,42 +649,17 @@ function Dashboard() {
           </div>
         )}
 
-        <ListSelector
-          lists={lists}
-          activeListId={activeListId}
-          onSelect={setActiveListId}
-          onCreate={handleCreateList}
-          onDelete={handleDeleteList}
-          onShare={setShareListId}
-          onJoin={handleJoinList}
-        />
-
-        <QuickAddBar
-          items={items}
-          onAdd={handleSmartAdd}
-          onOpenBarcode={() => setShowBarcode(true)}
-          disabled={!activeListId}
-        />
-
-        <FavoritesStrip
-          favorites={favorites}
-          pendingItems={pendingItems}
-          onQuickAdd={handleQuickAddFavorite}
-        />
-
         {pendingItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/35 py-4 px-4 flex items-center gap-3.5 text-left">
-            <span className="text-2xl leading-none shrink-0">🛒</span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-200">{t.emptyTitle}</p>
-              <p className="text-xs text-slate-400 mt-0.5 leading-snug">
-                {t.emptyHintPrefix}{" "}
-                <span className="text-emerald-400">{t.emptyAlexaExample}</span>
-              </p>
-            </div>
+          <div className="mb-5 rounded-2xl border border-dashed border-slate-800 bg-slate-900/35 py-3.5 px-4 flex items-center gap-3 text-left">
+            <span className="text-xl leading-none shrink-0">✨</span>
+            <p className="text-xs text-slate-400 leading-snug">
+              <strong className="text-slate-100 font-semibold">{t.emptyTitle}.</strong>{" "}
+              {t.emptyHintPrefix}{" "}
+              <span className="text-emerald-400">{t.emptyAlexaExample}</span>
+            </p>
           </div>
         ) : groupByCategory ? (
-          <div className="space-y-6">
+          <div className="space-y-6 mb-6">
             {groupedPending.map(([category, catItems]) => (
               <section key={category}>
                 <div className="flex items-center justify-between mb-2.5 px-1">
@@ -675,14 +668,13 @@ function Dashboard() {
                   </h2>
                   <span className="text-xs text-slate-500">{catItems.length}</span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                   {catItems.map((item) => (
                     <ItemCard
                       key={item.id}
                       item={item}
                       onToggle={handleToggle}
-                      onUpdate={handleUpdate}
-                      onDelete={handleDeleteItem}
+                      onEdit={setEditingItem}
                     />
                   ))}
                 </div>
@@ -690,23 +682,28 @@ function Dashboard() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 mb-6">
             {pendingItems.map((item) => (
               <ItemCard
                 key={item.id}
                 item={item}
                 onToggle={handleToggle}
-                onUpdate={handleUpdate}
-                onDelete={handleDeleteItem}
+                onEdit={setEditingItem}
               />
             ))}
           </div>
         )}
 
+        <FavoritesStrip
+          favorites={favorites}
+          pendingItems={pendingItems}
+          onQuickAdd={handleQuickAddFavorite}
+        />
+
         {purchasedItems.length > 0 && (
-          <section className="mt-7 pt-5 border-t border-slate-900">
-            <div className="flex items-center justify-between gap-2 mb-3 px-1">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <section className="mt-5 pt-4 border-t border-slate-900">
+            <div className="flex items-center justify-between gap-2 mb-3 px-0.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {t.purchasedHeader(purchasedItems.length)}
               </h2>
               <button
@@ -714,24 +711,39 @@ function Dashboard() {
                 onClick={handleClearPurchased}
                 className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 hover:text-rose-400 hover:border-rose-500/40 cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5" />
                 {t.clearPurchased}
               </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div className="flex flex-wrap gap-2">
               {purchasedItems.map((item) => (
-                <ItemCard
+                <PurchasedChip
                   key={item.id}
                   item={item}
                   onToggle={handleToggle}
-                  onUpdate={handleUpdate}
-                  onDelete={handleDeleteItem}
                 />
               ))}
             </div>
           </section>
         )}
       </main>
+
+      {/* Barra flotante inferior al alcance del pulgar */}
+      <QuickAddBar
+        items={items}
+        onAdd={handleSmartAdd}
+        onOpenBarcode={() => setShowBarcode(true)}
+        disabled={!activeListId}
+      />
+
+      {editingItem && (
+        <ItemEditSheet
+          item={editingItem}
+          onSave={handleUpdate}
+          onDelete={handleDeleteItem}
+          onClose={() => setEditingItem(null)}
+        />
+      )}
 
       {showSettings && (
         <SettingsModal

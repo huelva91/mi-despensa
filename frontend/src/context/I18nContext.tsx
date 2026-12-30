@@ -30,13 +30,18 @@ const es = {
   settingsTitle: "Ajustes",
   offlineBanner: "Modo sin conexión · Puedes seguir tachando y añadiendo productos.",
   offlinePending: (n: number) => ` (${n} pendientes de sincronizar)`,
-  emptyTitle: "Tu lista está vacía",
-  emptyHintPrefix: "Escribe varios productos arriba o pídeselo a Alexa:",
+  emptyTitle: "Todo comprado",
+  emptyHintPrefix: "Di",
   emptyAlexaExample: '"Alexa, dile a Lixta que añada leche y pan"',
   purchasedHeader: (n: number) =>
-    `Comprado recientemente (${n}) — toca para volver a añadir`,
+    `Recientes (${n}) · toca para volver a añadir`,
   clearPurchased: "Limpiar",
   defaultListName: "Compra",
+  myListsHeading: "Mis listas",
+  editItemTitle: "Editar producto",
+  saveChangesBtn: "Guardar cambios",
+  quantityLabel: "Cantidad o nota",
+  categoryLabel: "Pasillo / Sección",
 
   // Login
   loginSubtitle: "Tu lista de la compra inteligente con Alexa",
@@ -205,13 +210,18 @@ const en: typeof es = {
   settingsTitle: "Settings",
   offlineBanner: "Offline mode · You can still check off and add items.",
   offlinePending: (n: number) => ` (${n} pending sync)`,
-  emptyTitle: "Your list is empty",
-  emptyHintPrefix: "Type items above or ask Alexa:",
+  emptyTitle: "All caught up",
+  emptyHintPrefix: "Say",
   emptyAlexaExample: '"Alexa, tell Lixta to add milk and bread"',
   purchasedHeader: (n: number) =>
-    `Recently bought (${n}) — tap to add back`,
+    `Recent (${n}) · tap to add back`,
   clearPurchased: "Clear",
   defaultListName: "Shopping",
+  myListsHeading: "My lists",
+  editItemTitle: "Edit item",
+  saveChangesBtn: "Save changes",
+  quantityLabel: "Quantity or note",
+  categoryLabel: "Aisle / Section",
 
   // Login
   loginSubtitle: "Your smart voice-first shopping list with Alexa",

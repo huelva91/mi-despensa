@@ -103,6 +103,26 @@ class TestMiDespensaAPI(unittest.TestCase):
         self.assertEqual(me.status_code, 200)
         self.assertEqual(me.json()["username"], "admin")
 
+        bad_chg = self.client.post(
+            "/api/auth/change-password",
+            headers=headers,
+            json={"current_password": "wrong", "new_password": "nueva-password"},
+        )
+        self.assertEqual(bad_chg.status_code, 400)
+
+        ok_chg = self.client.post(
+            "/api/auth/change-password",
+            headers=headers,
+            json={"current_password": "1234", "new_password": "nueva-password"},
+        )
+        self.assertEqual(ok_chg.status_code, 200)
+
+        relogin = self.client.post(
+            "/api/auth/login",
+            json={"username": "admin", "password": "nueva-password"},
+        )
+        self.assertEqual(relogin.status_code, 200)
+
     def test_google_auth_creates_user_and_default_list(self):
         fake_claims = {
             "sub": "google-uid-999",

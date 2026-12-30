@@ -11,6 +11,7 @@ from app.database import get_db
 from app.models import User
 from app.schemas import (
     AuthConfigOut,
+    ChangePasswordRequest,
     GoogleLoginRequest,
     LoginRequest,
     RegisterRequest,
@@ -168,3 +169,22 @@ async def google_login(
 @router.get("/me", response_model=UserOut)
 async def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
     return _user_to_out(current_user)
+
+
+@router.post("/change-password")
+async def change_password(
+    body: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Cambia la contraseña del usuario autenticado (o establece una si entró con Google)."""
+    if current_user.password_hash:
+        if not verify_password(body.current_password, current_user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La contraseña actual no es correcta.",
+            )
+
+    current_user.password_hash = hash_password(body.new_password)
+    await db.commit()
+    return {"status": "ok"}

@@ -230,6 +230,15 @@ export const api = {
 
   getMe: () => request<User>("/api/auth/me"),
 
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ status: string }>("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    }),
+
   getLists: () => request<ShoppingList[]>("/api/lists"),
 
   createList: (name: string, icon = "🛒", color = "#10b981") =>

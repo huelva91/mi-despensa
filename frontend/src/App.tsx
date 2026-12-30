@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { api, getWebSocketUrl } from "./api";
 import { classifyLocalFallback } from "./catalog";
+import { hapticLight, hapticMedium } from "./haptics";
 import { BarcodeScannerModal } from "./components/BarcodeScannerModal";
 import { FavoritesStrip } from "./components/FavoritesStrip";
 import { ItemCard } from "./components/ItemCard";
@@ -38,6 +39,8 @@ import {
 } from "./types";
 
 const GROUP_BY_CATEGORY_KEY = "mi_despensa_group_by_category";
+const THEME_KEY = "mi_despensa_theme";
+const KEEP_AWAKE_KEY = "mi_despensa_keep_awake";
 
 function Dashboard() {
   const { user } = useAuth();
@@ -62,6 +65,12 @@ function Dashboard() {
   const [groupByCategory, setGroupByCategory] = useState<boolean>(
     () => localStorage.getItem(GROUP_BY_CATEGORY_KEY) === "true"
   );
+  const [theme, setTheme] = useState<"dark" | "light">(() =>
+    localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"
+  );
+  const [keepAwake, setKeepAwake] = useState<boolean>(
+    () => localStorage.getItem(KEEP_AWAKE_KEY) === "true"
+  );
 
   const activeListIdRef = useRef<string | null>(activeListId);
   activeListIdRef.current = activeListId;
@@ -70,6 +79,49 @@ function Dashboard() {
     setGroupByCategory(enabled);
     localStorage.setItem(GROUP_BY_CATEGORY_KEY, enabled ? "true" : "false");
   }, []);
+
+  const handleToggleTheme = useCallback((nextTheme: "dark" | "light") => {
+    setTheme(nextTheme);
+    localStorage.setItem(THEME_KEY, nextTheme);
+  }, []);
+
+  const handleToggleKeepAwake = useCallback((enabled: boolean) => {
+    setKeepAwake(enabled);
+    localStorage.setItem(KEEP_AWAKE_KEY, enabled ? "true" : "false");
+  }, []);
+
+  // Aplicar tema claro/oscuro en <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle("light-theme", theme === "light");
+  }, [theme]);
+
+  // Mantener pantalla encendida (Screen Wake Lock API) para ir por el súper
+  useEffect(() => {
+    if (!keepAwake) return;
+    type WakeLockSentinel = { release: () => Promise<void> };
+    const nav = navigator as unknown as {
+      wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinel> };
+    };
+    if (!nav.wakeLock) return;
+
+    let sentinel: WakeLockSentinel | null = null;
+    const acquire = async () => {
+      try {
+        sentinel = await nav.wakeLock!.request("screen");
+      } catch {
+        // ignore if denied or unsupported
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") acquire();
+    };
+    acquire();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      sentinel?.release().catch(() => {});
+    };
+  }, [keepAwake]);
 
   const loadLists = useCallback(async () => {
     const data = await api.getLists();
@@ -340,6 +392,7 @@ function Dashboard() {
 
   async function handleToggle(item: ShoppingItem) {
     if (!activeListId) return;
+    hapticLight();
     const nextPurchased = !item.is_purchased;
     const patch = {
       is_purchased: nextPurchased,
@@ -377,6 +430,11 @@ function Dashboard() {
     patch: Partial<Pick<ShoppingItem, "name" | "specification" | "category" | "is_urgent">>
   ) {
     if (!activeListId) return;
+    if (patch.is_urgent !== undefined) {
+      hapticMedium();
+    } else if (patch.specification !== undefined) {
+      hapticLight();
+    }
     setItems((prev) => {
       const next = prev.map((it) => (it.id === item.id ? { ...it, ...patch } : it));
       saveCachedItems(activeListId, next);
@@ -679,6 +737,10 @@ function Dashboard() {
         <SettingsModal
           groupByCategory={groupByCategory}
           onToggleGroupByCategory={handleToggleGroupByCategory}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          keepAwake={keepAwake}
+          onToggleKeepAwake={handleToggleKeepAwake}
           onClose={() => setShowSettings(false)}
         />
       )}

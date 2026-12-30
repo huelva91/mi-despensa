@@ -39,6 +39,11 @@ class GoogleLoginRequest(BaseModel):
     id_token: str = Field(min_length=10)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(default="", max_length=128)
+    new_password: str = Field(min_length=4, max_length=128)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

@@ -41,9 +41,10 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
 
-      - name: Generate native Android project with Capacitor
+      - name: Generate native Android project & custom icon/splash with Capacitor
         run: |
           npx cap add android
+          npx @capacitor/assets generate --android --iconBackgroundColor '#10b981' --splashBackgroundColor '#020617'
           npx cap sync android
 
       - name: Allow cleartext HTTP and camera permission for barcode scanner

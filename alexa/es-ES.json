@@ -1,0 +1,119 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "mi despensa",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AddItemsIntent",
+          "slots": [
+            {
+              "name": "items",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "añade {items}",
+            "añada {items}",
+            "añadas {items}",
+            "añade {items} a la lista",
+            "añada {items} a la lista",
+            "añade {items} a la lista de la compra",
+            "añadir {items}",
+            "que añada {items}",
+            "apunta {items}",
+            "apunte {items}",
+            "apunta {items} en la lista",
+            "que apunte {items}",
+            "pon {items}",
+            "ponga {items}",
+            "pon {items} en la lista",
+            "que ponga {items}",
+            "mete {items}",
+            "meta {items}",
+            "agrega {items}",
+            "agregue {items}",
+            "compra {items}",
+            "comprar {items}",
+            "necesito {items}",
+            "falta {items}",
+            "faltan {items}",
+            "también {items}",
+            "y {items}"
+          ]
+        },
+        {
+          "name": "ReadListIntent",
+          "slots": [],
+          "samples": [
+            "qué hay en la lista",
+            "qué hay en mi lista",
+            "qué hay en la lista de la compra",
+            "qué tengo en la lista",
+            "qué tenemos en la lista",
+            "qué tengo que comprar",
+            "qué hay que comprar",
+            "lee la lista",
+            "lea la lista",
+            "me lea la lista",
+            "dime la lista",
+            "dime qué hay en la lista",
+            "me diga qué hay en la lista",
+            "que lea la lista",
+            "consulta la lista"
+          ]
+        },
+        {
+          "name": "RemoveItemIntent",
+          "slots": [
+            {
+              "name": "item",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "marca {item}",
+            "marque {item}",
+            "marca {item} como comprado",
+            "marca {item} como comprada",
+            "tacha {item}",
+            "tache {item}",
+            "quita {item}",
+            "quite {item}",
+            "quita {item} de la lista",
+            "elimina {item}",
+            "elimine {item}",
+            "borra {item}",
+            "borre {item}",
+            "ya compré {item}",
+            "ya hemos comprado {item}"
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}

@@ -1,0 +1,109 @@
+"""Esquemas Pydantic v2 de entrada/salida de la API REST."""
+
+from datetime import datetime
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    username: str
+    email: Optional[str] = None
+    display_name: str
+    avatar_url: Optional[str] = None
+    has_google: bool = False
+
+
+class AuthConfigOut(BaseModel):
+    google_enabled: bool
+    google_client_id: str = ""
+    app_name: str
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=80)
+    password: str = Field(min_length=4, max_length=128)
+    email: Optional[str] = Field(default=None, max_length=255)
+    display_name: Optional[str] = Field(default=None, max_length=120)
+
+
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(min_length=10)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class ShoppingListCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    icon: str = Field(default="🛒", max_length=16)
+    color: str = Field(default="#10b981", max_length=20)
+
+
+class ShoppingListUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    icon: Optional[str] = Field(default=None, max_length=16)
+    color: Optional[str] = Field(default=None, max_length=20)
+    is_default: Optional[bool] = None
+
+
+class ShoppingListOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    icon: str
+    color: str
+    is_default: bool
+    pending_count: int = 0
+    created_at: datetime
+
+
+class ShoppingItemCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    specification: str = Field(default="", max_length=160)
+    category: Optional[str] = Field(default=None, max_length=60)
+    icon: Optional[str] = Field(default=None, max_length=16)
+
+
+class SmartAddRequest(BaseModel):
+    """Permite añadir uno o varios productos con lenguaje natural en español."""
+
+    text: str = Field(min_length=1, max_length=500)
+
+
+class ShoppingItemUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    specification: Optional[str] = Field(default=None, max_length=160)
+    category: Optional[str] = Field(default=None, max_length=60)
+    icon: Optional[str] = Field(default=None, max_length=16)
+    is_purchased: Optional[bool] = None
+
+
+class ShoppingItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    list_id: str
+    name: str
+    specification: str
+    category: str
+    icon: str
+    is_purchased: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class SmartAddResponse(BaseModel):
+    added: List[ShoppingItemOut]

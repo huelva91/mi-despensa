@@ -1,0 +1,127 @@
+"""Modelos ORM de Mi Despensa (escalables a multiusuario, listas compartidas y OAuth Alexa)."""
+
+from datetime import datetime, timezone
+import uuid
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _new_uuid() -> str:
+    return str(uuid.uuid4())
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    username: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    display_name: Mapped[str] = mapped_column(String(120), default="")
+    avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_sub: Mapped[str | None] = mapped_column(String(128), unique=True, index=True, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    memberships: Mapped[list["ListMember"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class ShoppingList(Base):
+    __tablename__ = "shopping_lists"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    icon: Mapped[str] = mapped_column(String(16), default="🛒")
+    color: Mapped[str] = mapped_column(String(20), default="#10b981")
+    owner_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    members: Mapped[list["ListMember"]] = relationship(
+        back_populates="shopping_list", cascade="all, delete-orphan"
+    )
+    items: Mapped[list["ShoppingItem"]] = relationship(
+        back_populates="shopping_list", cascade="all, delete-orphan"
+    )
+
+
+class ListMember(Base):
+    """Tabla puente para listas compartidas (preparada para familias / plan Pro)."""
+
+    __tablename__ = "list_members"
+    __table_args__ = (
+        UniqueConstraint("list_id", "user_id", name="uq_list_member"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    list_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("shopping_lists.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(20), default="owner")  # owner | editor
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    shopping_list: Mapped["ShoppingList"] = relationship(back_populates="members")
+    user: Mapped["User"] = relationship(back_populates="memberships")
+
+
+class ShoppingItem(Base):
+    __tablename__ = "shopping_items"
+    __table_args__ = (
+        Index("ix_shopping_items_list_purchased", "list_id", "is_purchased"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    list_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("shopping_lists.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(160), index=True)
+    specification: Mapped[str] = mapped_column(String(160), default="")
+    category: Mapped[str] = mapped_column(String(60), default="Otros")
+    icon: Mapped[str] = mapped_column(String(16), default="🛍️")
+    is_purchased: Mapped[bool] = mapped_column(Boolean, default=False)
+    added_by_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+    shopping_list: Mapped["ShoppingList"] = relationship(back_populates="items")
+
+
+class OAuthAuthorizationCode(Base):
+    """Códigos temporales OAuth 2.0 para Alexa Account Linking nativo."""
+
+    __tablename__ = "oauth_authorization_codes"
+
+    code: Mapped[str] = mapped_column(String(128), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    client_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    redirect_uri: Mapped[str] = mapped_column(String(512), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean, default=False)

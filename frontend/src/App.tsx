@@ -100,11 +100,12 @@ function Dashboard() {
     });
   }, [pendingItems]);
 
-  async function handleSmartAdd(text: string) {
-    if (!activeListId) return;
+  async function handleSmartAdd(text: string): Promise<ShoppingItem[]> {
+    if (!activeListId) return [];
     setError(null);
-    await api.smartAddItems(activeListId, text);
+    const res = await api.smartAddItems(activeListId, text);
     await syncAll(true);
+    return res.added;
   }
 
   async function handleToggle(item: ShoppingItem) {
@@ -203,7 +204,7 @@ function Dashboard() {
           onDelete={handleDeleteList}
         />
 
-        <QuickAddBar onAdd={handleSmartAdd} disabled={!activeListId} />
+        <QuickAddBar items={items} onAdd={handleSmartAdd} disabled={!activeListId} />
 
         {pendingItems.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-800 py-14 px-6 text-center">

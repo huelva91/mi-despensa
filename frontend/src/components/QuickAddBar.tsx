@@ -1,8 +1,15 @@
-import React, { useState } from "react";
-import { Mic, MicOff, Plus } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Mic, MicOff, Plus, Sparkles } from "lucide-react";
+import {
+  rememberCustomProduct,
+  searchPredictiveProducts,
+  type CatalogEntry,
+} from "../catalog";
+import type { ShoppingItem } from "../types";
 
 interface Props {
-  onAdd: (text: string) => Promise<void>;
+  items: ShoppingItem[];
+  onAdd: (text: string) => Promise<ShoppingItem[]>;
   disabled?: boolean;
 }
 
@@ -17,10 +24,13 @@ interface SpeechRecognitionInstance {
   stop: () => void;
 }
 
-export function QuickAddBar({ onAdd, disabled }: Props) {
+export function QuickAddBar({ items, onAdd, disabled }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const SpeechRecognitionCtor =
     typeof window !== "undefined"
@@ -33,16 +43,73 @@ export function QuickAddBar({ onAdd, disabled }: Props) {
         }).webkitSpeechRecognition
       : undefined;
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const clean = text.trim();
+  const { suggestions, hasExactMatch } = useMemo(
+    () => searchPredictiveProducts(text, items, 7),
+    [text, items]
+  );
+
+  const cleanText = text.trim();
+  const showDropdown = open && cleanText.length >= 2 && !busy;
+  const showCreateCustom = showDropdown && !hasExactMatch;
+  const totalOptions = suggestions.length + (showCreateCustom ? 1 : 0);
+
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [text]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  async function submitText(raw: string) {
+    const clean = raw.trim();
     if (!clean || busy || disabled) return;
     setBusy(true);
+    setOpen(false);
     try {
-      await onAdd(clean);
+      const added = await onAdd(clean);
+      for (const item of added) {
+        rememberCustomProduct(item);
+      }
       setText("");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (showDropdown && activeIndex >= 0 && activeIndex < suggestions.length) {
+      await submitText(suggestions[activeIndex].name);
+      return;
+    }
+    await submitText(text);
+  }
+
+  async function handlePickSuggestion(entry: CatalogEntry) {
+    await submitText(entry.name);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!showDropdown || totalOptions === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % totalOptions);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev <= 0 ? totalOptions - 1 : prev - 1));
+    } else if (e.key === "Escape") {
+      setOpen(false);
     }
   }
 
@@ -58,13 +125,7 @@ export function QuickAddBar({ onAdd, disabled }: Props) {
       const transcript = event.results?.[0]?.[0]?.transcript?.trim();
       if (transcript) {
         setText(transcript);
-        setBusy(true);
-        try {
-          await onAdd(transcript);
-          setText("");
-        } finally {
-          setBusy(false);
-        }
+        await submitText(transcript);
       }
     };
     recognition.onerror = () => setListening(false);
@@ -73,41 +134,113 @@ export function QuickAddBar({ onAdd, disabled }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mb-6">
-      <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 focus-within:border-emerald-500 rounded-2xl p-1.5 shadow-lg">
-        <input
-          type="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          disabled={disabled || busy}
-          placeholder="Ej. 2 litros de leche, pan y media docena de huevos..."
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
-        />
+    <div ref={containerRef} className="relative mb-6">
+      <form onSubmit={handleSubmit}>
+        <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 focus-within:border-emerald-500 rounded-2xl p-1.5 shadow-lg">
+          <input
+            type="text"
+            value={text}
+            onFocus={() => setOpen(true)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={handleKeyDown}
+            disabled={disabled || busy}
+            autoComplete="off"
+            placeholder="Busca o añade (ej. leche, 2 kg de patatas y pan)..."
+            className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+          />
 
-        {SpeechRecognitionCtor && (
+          {SpeechRecognitionCtor && (
+            <button
+              type="button"
+              onClick={startVoiceInput}
+              title="Dictar por voz"
+              className={`p-2.5 rounded-xl transition cursor-pointer ${
+                listening
+                  ? "bg-rose-500 text-white animate-pulse"
+                  : "text-slate-400 hover:text-emerald-400 hover:bg-slate-800"
+              }`}
+            >
+              {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </button>
+          )}
+
           <button
-            type="button"
-            onClick={startVoiceInput}
-            title="Dictar por voz"
-            className={`p-2.5 rounded-xl transition cursor-pointer ${
-              listening
-                ? "bg-rose-500 text-white animate-pulse"
-                : "text-slate-400 hover:text-emerald-400 hover:bg-slate-800"
-            }`}
+            type="submit"
+            disabled={!cleanText || busy || disabled}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-sm transition cursor-pointer"
           >
-            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Añadir</span>
           </button>
-        )}
+        </div>
+      </form>
 
-        <button
-          type="submit"
-          disabled={!text.trim() || busy || disabled}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-sm transition cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">Añadir</span>
-        </button>
-      </div>
-    </form>
+      {showDropdown && (
+        <div className="absolute left-0 right-0 mt-1.5 z-40 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden divide-y divide-slate-800/70">
+          {suggestions.map((entry, idx) => (
+            <button
+              key={`${entry.name}-${idx}`}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handlePickSuggestion(entry)}
+              className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                activeIndex === idx ? "bg-slate-800" : "hover:bg-slate-800/70"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-xl leading-none shrink-0">{entry.icon}</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-white truncate">{entry.name}</p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {entry.category}
+                    {entry.isCustom ? " · Guardado por ti" : ""}
+                  </p>
+                </div>
+              </div>
+              {entry.alreadyPending ? (
+                <span className="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                  En la lista
+                </span>
+              ) : (
+                <Plus className="w-4 h-4 text-emerald-400 shrink-0" />
+              )}
+            </button>
+          ))}
+
+          {showCreateCustom && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => submitText(cleanText)}
+              className={`w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                activeIndex === suggestions.length
+                  ? "bg-emerald-500/20"
+                  : "bg-emerald-500/10 hover:bg-emerald-500/20"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-emerald-200 truncate">
+                    Añadir «{cleanText}»
+                  </p>
+                  <p className="text-[11px] text-emerald-300/75">
+                    {suggestions.length === 0
+                      ? "Producto nuevo — se recordará para futuras búsquedas"
+                      : "Añadir como producto nuevo o frase personalizada"}
+                  </p>
+                </div>
+              </div>
+              <Plus className="w-4 h-4 text-emerald-300 shrink-0" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

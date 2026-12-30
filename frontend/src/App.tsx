@@ -584,37 +584,37 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setShowRecipes(true)}
               title={t.recipesTitle}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-emerald-300 hover:bg-slate-900 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] px-3 rounded-xl bg-slate-900/70 border border-slate-800/80 text-xs font-medium text-slate-200 hover:text-emerald-300 hover:border-emerald-500/40 transition cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 text-emerald-400" />
+              <BookOpen className="w-5 h-5 text-emerald-400" />
               <span className="hidden sm:inline">{t.recipesButton}</span>
             </button>
             <button
               type="button"
               onClick={() => syncAll(false)}
               title={t.syncNowTitle}
-              className="p-2 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-900 transition cursor-pointer"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-slate-900/70 border border-slate-800/80 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
+              <RefreshCw className={`w-5 h-5 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
             </button>
             <button
               type="button"
               onClick={() => setShowSettings(true)}
               title={t.settingsTitle}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition cursor-pointer"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-slate-900/70 border border-slate-800/80 text-slate-300 hover:text-white hover:border-slate-700 transition cursor-pointer"
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-5 h-5" />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-5 pb-20">
+      <main className="max-w-4xl mx-auto px-4 py-4 pb-20">
         {offline && (
           <div className="mb-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
@@ -655,13 +655,15 @@ function Dashboard() {
         />
 
         {pendingItems.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-800 py-14 px-6 text-center">
-            <p className="text-4xl mb-3">🛒</p>
-            <p className="text-base font-semibold text-slate-200">{t.emptyTitle}</p>
-            <p className="text-sm text-slate-400 mt-1">
-              {t.emptyHintPrefix}{" "}
-              <span className="text-emerald-400">{t.emptyAlexaExample}</span>
-            </p>
+          <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/35 py-4 px-4 flex items-center gap-3.5 text-left">
+            <span className="text-2xl leading-none shrink-0">🛒</span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-200">{t.emptyTitle}</p>
+              <p className="text-xs text-slate-400 mt-0.5 leading-snug">
+                {t.emptyHintPrefix}{" "}
+                <span className="text-emerald-400">{t.emptyAlexaExample}</span>
+              </p>
+            </div>
           </div>
         ) : groupByCategory ? (
           <div className="space-y-6">
@@ -702,17 +704,17 @@ function Dashboard() {
         )}
 
         {purchasedItems.length > 0 && (
-          <section className="mt-10 pt-6 border-t border-slate-900">
-            <div className="flex items-center justify-between mb-3 px-1">
+          <section className="mt-7 pt-5 border-t border-slate-900">
+            <div className="flex items-center justify-between gap-2 mb-3 px-1">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {t.purchasedHeader(purchasedItems.length)}
               </h2>
               <button
                 type="button"
                 onClick={handleClearPurchased}
-                className="flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400 cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 hover:text-rose-400 hover:border-rose-500/40 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
                 {t.clearPurchased}
               </button>
             </div>

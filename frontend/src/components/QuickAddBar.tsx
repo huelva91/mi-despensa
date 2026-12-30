@@ -139,7 +139,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
   return (
     <div ref={containerRef} className="relative mb-6">
       <form onSubmit={handleSubmit}>
-        <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 focus-within:border-emerald-500 rounded-2xl p-1.5 shadow-lg">
+        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 focus-within:border-emerald-500 rounded-2xl p-1.5 shadow-lg">
           <input
             type="text"
             value={text}
@@ -152,7 +152,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
             disabled={disabled || busy}
             autoComplete="off"
             placeholder={t.quickAddPlaceholder}
-            className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
 
           {onOpenBarcode && (
@@ -161,9 +161,9 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
               onClick={onOpenBarcode}
               disabled={disabled}
               title={t.scanBarcodeTitle}
-              className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer"
+              className="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer"
             >
-              <ScanBarcode className="w-4 h-4" />
+              <ScanBarcode className="w-5 h-5" />
             </button>
           )}
 
@@ -172,22 +172,22 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
               type="button"
               onClick={startVoiceInput}
               title={t.voiceInputTitle}
-              className={`p-2.5 rounded-xl transition cursor-pointer ${
+              className={`shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl transition cursor-pointer ${
                 listening
                   ? "bg-rose-500 text-white animate-pulse"
-                  : "text-slate-400 hover:text-emerald-400 hover:bg-slate-800"
+                  : "text-slate-300 hover:text-emerald-400 hover:bg-slate-800"
               }`}
             >
-              {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
           )}
 
           <button
             type="submit"
             disabled={!cleanText || busy || disabled}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-sm transition cursor-pointer"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[44px] h-11 px-3 sm:px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-sm transition cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-5 h-5" />
             <span className="hidden sm:inline">{t.addBtn}</span>
           </button>
         </div>

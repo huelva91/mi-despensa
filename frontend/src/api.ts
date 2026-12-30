@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import type {
   AuthConfig,
   ShoppingItem,
@@ -8,6 +9,25 @@ import type {
 
 const TOKEN_STORAGE_KEY = "mi_despensa_token";
 const SERVER_URL_STORAGE_KEY = "mi_despensa_server_url";
+const DEFAULT_NATIVE_API_URL = "http://192.168.1.128:8081";
+const REQUEST_TIMEOUT_MS = 8000;
+
+export function isNativeApp(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeServerUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `http://${trimmed}`;
+}
 
 export function getSavedToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -22,20 +42,23 @@ export function saveToken(token: string | null): void {
 }
 
 export function getServerUrl(): string {
-  const saved = (localStorage.getItem(SERVER_URL_STORAGE_KEY) || "").trim();
+  const saved = normalizeServerUrl(localStorage.getItem(SERVER_URL_STORAGE_KEY) || "");
   if (saved) {
-    return saved.replace(/\/+$/, "");
+    return saved;
   }
-  const envUrl = (import.meta.env.VITE_API_URL || "").trim();
+  const envUrl = normalizeServerUrl(import.meta.env.VITE_API_URL || "");
   if (envUrl) {
-    return envUrl.replace(/\/+$/, "");
+    return envUrl;
   }
-  // En navegador web usa el mismo origen (Nginx hace proxy de /api)
+  if (isNativeApp()) {
+    return DEFAULT_NATIVE_API_URL;
+  }
+  // En navegador web usa el mismo origen
   return "";
 }
 
 export function saveServerUrl(url: string): void {
-  const clean = url.trim().replace(/\/+$/, "");
+  const clean = normalizeServerUrl(url);
   if (clean) {
     localStorage.setItem(SERVER_URL_STORAGE_KEY, clean);
   } else {
@@ -53,33 +76,59 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const baseUrl = getServerUrl();
-  const token = getSavedToken();
-
-  const headers = new Headers(options.headers || {});
-  if (options.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}${path}`, {
-      ...options,
-      headers,
-    });
-  } catch {
+  if (isNativeApp() && !baseUrl) {
     throw new ApiError(
       0,
-      "No se pudo conectar con el servidor. Revisa la URL de tu Raspberry Pi."
+      "Configura primero la URL del servidor (ej. http://192.168.1.128:8081)."
     );
+  }
+
+  const token = getSavedToken();
+  const headers: Record<string, string> = {};
+  if (options.headers) {
+    const h = new Headers(options.headers);
+    h.forEach((v, k) => {
+      headers[k] = v;
+    });
+  }
+  if (options.body && !headers["content-type"] && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  const fullUrl = `${baseUrl}${path}`;
+  try {
+    response = await fetch(fullUrl, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError(
+        0,
+        `Tiempo de espera agotado conectando con ${baseUrl || "el servidor"}. Comprueba que estás en el mismo Wi-Fi.`
+      );
+    }
+    throw new ApiError(
+      0,
+      `No se pudo conectar con ${baseUrl || "el servidor"}. Revisa el Wi-Fi y la URL del servidor.`
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 
   if (response.status === 204) {
     return undefined as T;
   }
 
+  const contentType = response.headers.get("content-type") || "";
   const text = await response.text();
   let data: unknown = null;
   if (text) {
@@ -98,20 +147,44 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new ApiError(response.status, detail);
   }
 
+  // Evita que un fallback HTML (ej. index.html de Capacitor localhost) pase como respuesta JSON válida
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    (contentType && !contentType.toLowerCase().includes("json"))
+  ) {
+    throw new ApiError(
+      502,
+      `Respuesta inesperada de ${baseUrl || "localhost"} (no es JSON). Revisa la URL del servidor en "Servidor".`
+    );
+  }
+
   return data as T;
 }
 
 export const api = {
+  checkHealth: () => request<{ status: string; app: string }>("/api/health"),
+
   getAuthConfig: () => request<AuthConfig>("/api/auth/config"),
 
-  login: (username: string, password: string) =>
-    request<TokenResponse>("/api/auth/login", {
+  login: async (username: string, password: string) => {
+    const res = await request<TokenResponse>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password }),
-    }),
+    });
+    if (!res?.access_token || !res?.user) {
+      throw new ApiError(502, "El servidor no devolvió un token válido.");
+    }
+    return res;
+  },
 
-  register: (username: string, password: string, displayName?: string, email?: string) =>
-    request<TokenResponse>("/api/auth/register", {
+  register: async (
+    username: string,
+    password: string,
+    displayName?: string,
+    email?: string
+  ) => {
+    const res = await request<TokenResponse>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify({
         username,
@@ -119,13 +192,23 @@ export const api = {
         display_name: displayName || undefined,
         email: email || undefined,
       }),
-    }),
+    });
+    if (!res?.access_token || !res?.user) {
+      throw new ApiError(502, "El servidor no devolvió un token válido.");
+    }
+    return res;
+  },
 
-  loginWithGoogle: (idToken: string) =>
-    request<TokenResponse>("/api/auth/google", {
+  loginWithGoogle: async (idToken: string) => {
+    const res = await request<TokenResponse>("/api/auth/google", {
       method: "POST",
       body: JSON.stringify({ id_token: idToken }),
-    }),
+    });
+    if (!res?.access_token || !res?.user) {
+      throw new ApiError(502, "El servidor no devolvió un token válido.");
+    }
+    return res;
+  },
 
   getMe: () => request<User>("/api/auth/me"),
 
@@ -152,7 +235,9 @@ export const api = {
   updateItem: (
     listId: string,
     itemId: string,
-    patch: Partial<Pick<ShoppingItem, "name" | "specification" | "category" | "icon" | "is_purchased">>
+    patch: Partial<
+      Pick<ShoppingItem, "name" | "specification" | "category" | "icon" | "is_purchased">
+    >
   ) =>
     request<ShoppingItem>(`/api/lists/${listId}/items/${itemId}`, {
       method: "PATCH",

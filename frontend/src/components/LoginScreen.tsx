@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Server, ShoppingBasket } from "lucide-react";
+import { CheckCircle2, Server, ShoppingBasket, WifiOff } from "lucide-react";
+import { api, isNativeApp } from "../api";
 import { useAuth } from "../context/AuthContext";
 
 declare global {
@@ -31,10 +32,25 @@ export function LoginScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [showServerBox, setShowServerBox] = useState(false);
   const [draftUrl, setDraftUrl] = useState(serverUrl);
+  const [connStatus, setConnStatus] = useState<"checking" | "ok" | "error">("checking");
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const native = isNativeApp();
 
   useEffect(() => {
     setDraftUrl(serverUrl);
+    let cancelled = false;
+    setConnStatus("checking");
+    api
+      .checkHealth()
+      .then(() => {
+        if (!cancelled) setConnStatus("ok");
+      })
+      .catch(() => {
+        if (!cancelled) setConnStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [serverUrl]);
 
   useEffect(() => {
@@ -85,7 +101,7 @@ export function LoginScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
       <div className="w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-3xl p-7 shadow-2xl">
-        <div className="flex flex-col items-center text-center mb-6">
+        <div className="flex flex-col items-center text-center mb-5">
           <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
             <ShoppingBasket className="w-8 h-8" />
           </div>
@@ -93,6 +109,33 @@ export function LoginScreen() {
           <p className="text-sm text-slate-400 mt-1">
             Tu lista de la compra inteligente con Alexa
           </p>
+
+          {native && (
+            <button
+              type="button"
+              onClick={() => setShowServerBox((v) => !v)}
+              className={`mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
+                connStatus === "ok"
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : connStatus === "error"
+                  ? "bg-rose-500/10 border-rose-500/30 text-rose-300"
+                  : "bg-slate-800 border-slate-700 text-slate-400"
+              }`}
+            >
+              {connStatus === "ok" ? (
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              ) : (
+                <WifiOff className="w-3.5 h-3.5" />
+              )}
+              <span className="truncate max-w-[230px]">
+                {connStatus === "ok"
+                  ? `Conectado · ${serverUrl}`
+                  : connStatus === "error"
+                  ? `Sin conexión · ${serverUrl || "configurar"}`
+                  : `Conectando a ${serverUrl}...`}
+              </span>
+            </button>
+          )}
         </div>
 
         {error && (
@@ -211,10 +254,10 @@ export function LoginScreen() {
               URL de tu Raspberry Pi (Android APK / pruebas):
             </label>
             <input
-              type="url"
+              type="text"
               value={draftUrl}
               onChange={(e) => setDraftUrl(e.target.value)}
-              placeholder="http://192.168.1.50:8080 o https://..."
+              placeholder="http://192.168.1.128:8081"
               className="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
             />
             <button
@@ -222,10 +265,11 @@ export function LoginScreen() {
               onClick={() => {
                 setServerUrl(draftUrl);
                 setShowServerBox(false);
+                setError(null);
               }}
               className="w-full rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 py-1.5 font-medium cursor-pointer"
             >
-              Guardar servidor
+              Guardar y probar conexión
             </button>
           </div>
         )}

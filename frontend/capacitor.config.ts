@@ -5,13 +5,16 @@ const config: CapacitorConfig = {
   appName: "Mi Despensa",
   webDir: "dist",
   android: {
-    // Permite conectar por HTTP a la IP local de tu Raspberry Pi durante las pruebas
-    // (en producción usa HTTPS con Cloudflare Tunnel)
     allowMixedContent: true,
   },
   server: {
     androidScheme: "http",
     cleartext: true,
+  },
+  plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
   },
 };
 

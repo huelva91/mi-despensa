@@ -1,8 +1,11 @@
 import { Capacitor } from "@capacitor/core";
 import type {
   AuthConfig,
+  BarcodeLookup,
+  FavoriteItem,
   ListInvite,
   ListShareInfo,
+  RecipePack,
   ShoppingItem,
   ShoppingList,
   TokenResponse,
@@ -258,6 +261,23 @@ export const api = {
   getItems: (listId: string) =>
     request<ShoppingItem[]>(`/api/lists/${listId}/items`),
 
+  getFavorites: () => request<FavoriteItem[]>("/api/lists/favorites"),
+
+  addSingleItem: (
+    listId: string,
+    payload: {
+      name: string;
+      specification?: string;
+      category?: string;
+      icon?: string;
+      is_urgent?: boolean;
+    }
+  ) =>
+    request<ShoppingItem>(`/api/lists/${listId}/items`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   smartAddItems: (listId: string, text: string) =>
     request<{ added: ShoppingItem[] }>(`/api/lists/${listId}/items/smart`, {
       method: "POST",
@@ -288,4 +308,24 @@ export const api = {
     request<void>(`/api/lists/${listId}/purchased`, {
       method: "DELETE",
     }),
+
+  getRecipes: () => request<RecipePack[]>("/api/recipes"),
+
+  createRecipe: (name: string, icon: string, ingredientsText: string) =>
+    request<RecipePack>("/api/recipes", {
+      method: "POST",
+      body: JSON.stringify({ name, icon, ingredients_text: ingredientsText }),
+    }),
+
+  deleteRecipe: (recipeId: string) =>
+    request<void>(`/api/recipes/${recipeId}`, { method: "DELETE" }),
+
+  applyRecipe: (recipeId: string, listId: string) =>
+    request<{ added: ShoppingItem[] }>(`/api/recipes/${recipeId}/apply`, {
+      method: "POST",
+      body: JSON.stringify({ list_id: listId }),
+    }),
+
+  lookupBarcode: (code: string) =>
+    request<BarcodeLookup>(`/api/barcode/${encodeURIComponent(code)}`),
 };

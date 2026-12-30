@@ -299,6 +299,90 @@ class TestMiDespensaAPI(unittest.TestCase):
         self.assertEqual(items[0]["name"], "Pañales")
         self.assertTrue(items[0]["is_urgent"])
 
+    def test_recipes_favorites_barcode_and_alexa_multilist(self):
+        headers = self._login_admin()
+        default_list_id = self.client.get("/api/lists", headers=headers).json()[0]["id"]
+
+        # 1. Recetas iniciales + crear y aplicar una receta nueva
+        starter_recipes = self.client.get("/api/recipes", headers=headers).json()
+        self.assertGreaterEqual(len(starter_recipes), 2)
+
+        created_recipe = self.client.post(
+            "/api/recipes",
+            headers=headers,
+            json={
+                "name": "Barbacoa",
+                "icon": "🔥",
+                "ingredients_text": "2 kilos de chorizo\npan\ncerveza",
+            },
+        )
+        self.assertEqual(created_recipe.status_code, 201)
+        recipe_id = created_recipe.json()["id"]
+        self.assertEqual(len(created_recipe.json()["ingredients"]), 3)
+
+        applied = self.client.post(
+            f"/api/recipes/{recipe_id}/apply",
+            headers=headers,
+            json={"list_id": default_list_id},
+        )
+        self.assertEqual(applied.status_code, 200)
+        self.assertEqual(len(applied.json()["added"]), 3)
+
+        # 2. Favoritos ('Lo de siempre') registra frecuencia de compra
+        self.client.post(
+            f"/api/lists/{default_list_id}/items",
+            headers=headers,
+            json={"name": "Pan", "specification": "1 barra"},
+        )
+        favs = self.client.get("/api/lists/favorites", headers=headers).json()
+        self.assertEqual(favs[0]["name"], "Pan")
+        self.assertGreaterEqual(favs[0]["times_added"], 2)
+
+        # 3. Escáner de código de barras (Open Food Facts simulado)
+        fake_product = {
+            "product_name_es": "Leche semidesnatada",
+            "brands": "Hacendado",
+            "quantity": "1 L",
+        }
+        with patch(
+            "app.routers.barcode._fetch_open_food_facts",
+            new=AsyncMock(return_value=fake_product),
+        ):
+            bc = self.client.get("/api/barcode/8480000105301", headers=headers)
+        self.assertEqual(bc.status_code, 200)
+        self.assertTrue(bc.json()["found"])
+        self.assertEqual(bc.json()["name"], "Leche semidesnatada")
+        self.assertEqual(bc.json()["category"], "Lácteos y Huevos")
+
+        # 4. Alexa multi-lista: 'ibuprofeno a farmacia'
+        farmacia = self.client.post(
+            "/api/lists", headers=headers, json={"name": "Farmacia", "icon": "💊"}
+        ).json()
+        alexa_multi = self.client.post(
+            "/api/alexa",
+            json=_alexa_envelope(
+                "IntentRequest",
+                "AddItemsIntent",
+                {"items": "ibuprofeno a farmacia"},
+            ),
+        )
+        self.assertIn("Farmacia", alexa_multi.json()["response"]["outputSpeech"]["text"])
+        farm_items = self.client.get(
+            f"/api/lists/{farmacia['id']}/items", headers=headers
+        ).json()
+        self.assertEqual([it["name"] for it in farm_items], ["Ibuprofeno"])
+
+        # 5. Alexa ApplyRecipeIntent: 'tortilla de patatas'
+        alexa_rec = self.client.post(
+            "/api/alexa",
+            json=_alexa_envelope(
+                "IntentRequest",
+                "ApplyRecipeIntent",
+                {"recipe": "tortilla de patatas"},
+            ),
+        )
+        self.assertIn("Tortilla de patatas", alexa_rec.json()["response"]["outputSpeech"]["text"])
+
 
 if __name__ == "__main__":
     unittest.main()

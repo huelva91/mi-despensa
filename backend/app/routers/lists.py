@@ -10,9 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog import CATEGORY_ORDER, classify_item, normalize_text
 from app.database import get_db
-from app.models import ListInvite, ListMember, ShoppingItem, ShoppingList, User
+from app.models import ItemStat, ListInvite, ListMember, ShoppingItem, ShoppingList, User
 from app.realtime import realtime_manager
 from app.schemas import (
+    FavoriteItemOut,
     JoinListRequest,
     ListInviteOut,
     ListMemberOut,
@@ -54,6 +55,31 @@ def _category_rank(category: str) -> int:
         return CATEGORY_ORDER.index(category)
     except ValueError:
         return len(CATEGORY_ORDER)
+
+
+@router.get("/favorites", response_model=List[FavoriteItemOut])
+async def get_favorite_items(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> List[FavoriteItemOut]:
+    """Devuelve los productos más frecuentes del usuario ('Lo de siempre')."""
+    stmt = (
+        select(ItemStat)
+        .where(ItemStat.user_id == current_user.id)
+        .order_by(ItemStat.times_added.desc(), ItemStat.last_added_at.desc())
+        .limit(16)
+    )
+    rows = list((await db.execute(stmt)).scalars().all())
+    return [
+        FavoriteItemOut(
+            name=r.name,
+            specification=r.specification,
+            category=r.category,
+            icon=r.icon,
+            times_added=r.times_added,
+        )
+        for r in rows
+    ]
 
 
 @router.get("", response_model=List[ShoppingListOut])

@@ -137,3 +137,50 @@ class ShoppingItemOut(BaseModel):
 
 class SmartAddResponse(BaseModel):
     added: List[ShoppingItemOut]
+
+
+class FavoriteItemOut(BaseModel):
+    name: str
+    specification: str
+    category: str
+    icon: str
+    times_added: int
+
+
+class RecipeIngredientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    specification: str
+    category: str
+    icon: str
+
+
+class RecipePackCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    icon: str = Field(default="🍳", max_length=16)
+    ingredients_text: str = Field(min_length=1, max_length=1500)
+
+
+class RecipePackOut(BaseModel):
+    id: str
+    name: str
+    icon: str
+    ingredients: List[RecipeIngredientOut]
+    created_at: datetime
+
+
+class ApplyRecipeRequest(BaseModel):
+    list_id: str
+
+
+class BarcodeLookupOut(BaseModel):
+    barcode: str
+    found: bool
+    name: str = ""
+    brand: str = ""
+    specification: str = ""
+    category: str = "Otros"
+    icon: str = "🛍️"
+    image_url: Optional[str] = None

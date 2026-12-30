@@ -1,11 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CloudOff, RefreshCw, Settings, ShoppingBasket, Trash2, Wifi } from "lucide-react";
+import {
+  BookOpen,
+  CloudOff,
+  RefreshCw,
+  Settings,
+  ShoppingBasket,
+  Trash2,
+  Wifi,
+} from "lucide-react";
 import { api, getWebSocketUrl } from "./api";
 import { classifyLocalFallback } from "./catalog";
+import { BarcodeScannerModal } from "./components/BarcodeScannerModal";
+import { FavoritesStrip } from "./components/FavoritesStrip";
 import { ItemCard } from "./components/ItemCard";
 import { ListSelector } from "./components/ListSelector";
 import { LoginScreen } from "./components/LoginScreen";
 import { QuickAddBar } from "./components/QuickAddBar";
+import { RecipesModal } from "./components/RecipesModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { ShareListModal } from "./components/ShareListModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -19,7 +30,12 @@ import {
   saveCachedItems,
   saveCachedLists,
 } from "./offline";
-import { CATEGORIES, type ShoppingItem, type ShoppingList } from "./types";
+import {
+  CATEGORIES,
+  type FavoriteItem,
+  type ShoppingItem,
+  type ShoppingList,
+} from "./types";
 
 const GROUP_BY_CATEGORY_KEY = "mi_despensa_group_by_category";
 
@@ -39,6 +55,9 @@ function Dashboard() {
   const [queuedCount, setQueuedCount] = useState(() => loadOfflineQueue().length);
   const [wsConnected, setWsConnected] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showRecipes, setShowRecipes] = useState(false);
+  const [showBarcode, setShowBarcode] = useState(false);
+  const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [shareListId, setShareListId] = useState<string | null>(null);
   const [groupByCategory, setGroupByCategory] = useState<boolean>(
     () => localStorage.getItem(GROUP_BY_CATEGORY_KEY) === "true"
@@ -81,6 +100,10 @@ function Dashboard() {
         if (targetId) {
           await loadItems(targetId);
         }
+        api
+          .getFavorites()
+          .then(setFavorites)
+          .catch(() => {});
         setOffline(false);
         setError(null);
       } catch (err) {
@@ -451,6 +474,31 @@ function Dashboard() {
     }
   }
 
+  async function handleQuickAddFavorite(fav: FavoriteItem) {
+    if (!activeListId) return;
+    setError(null);
+    try {
+      await api.addSingleItem(activeListId, {
+        name: fav.name,
+        specification: fav.specification,
+        category: fav.category,
+        icon: fav.icon,
+      });
+      await syncAll(true);
+    } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        await handleSmartAdd(
+          fav.specification ? `${fav.specification} de ${fav.name}` : fav.name
+        );
+      } else {
+        setError(err instanceof Error ? err.message : "No se pudo añadir el favorito");
+      }
+    }
+  }
+
+  const activeListName =
+    lists.find((l) => l.id === activeListId)?.name || "Compra";
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-900">
@@ -478,7 +526,16 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowRecipes(true)}
+              title="Recetas y packs"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-emerald-300 hover:bg-slate-900 transition cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-emerald-400" />
+              <span className="hidden sm:inline">Recetas</span>
+            </button>
             <button
               type="button"
               onClick={() => syncAll(false)}
@@ -526,7 +583,18 @@ function Dashboard() {
           onJoin={handleJoinList}
         />
 
-        <QuickAddBar items={items} onAdd={handleSmartAdd} disabled={!activeListId} />
+        <QuickAddBar
+          items={items}
+          onAdd={handleSmartAdd}
+          onOpenBarcode={() => setShowBarcode(true)}
+          disabled={!activeListId}
+        />
+
+        <FavoritesStrip
+          favorites={favorites}
+          pendingItems={pendingItems}
+          onQuickAdd={handleQuickAddFavorite}
+        />
 
         {pendingItems.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-800 py-14 px-6 text-center">
@@ -612,6 +680,23 @@ function Dashboard() {
           groupByCategory={groupByCategory}
           onToggleGroupByCategory={handleToggleGroupByCategory}
           onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {showRecipes && (
+        <RecipesModal
+          activeListId={activeListId}
+          activeListName={activeListName}
+          onApplied={() => syncAll(true)}
+          onClose={() => setShowRecipes(false)}
+        />
+      )}
+
+      {showBarcode && (
+        <BarcodeScannerModal
+          activeListId={activeListId}
+          onAdded={() => syncAll(true)}
+          onClose={() => setShowBarcode(false)}
         />
       )}
 

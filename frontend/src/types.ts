@@ -65,6 +65,41 @@ export interface ShoppingItem {
   updated_at: string;
 }
 
+export interface FavoriteItem {
+  name: string;
+  specification: string;
+  category: string;
+  icon: string;
+  times_added: number;
+}
+
+export interface RecipeIngredient {
+  id: string;
+  name: string;
+  specification: string;
+  category: string;
+  icon: string;
+}
+
+export interface RecipePack {
+  id: string;
+  name: string;
+  icon: string;
+  ingredients: RecipeIngredient[];
+  created_at: string;
+}
+
+export interface BarcodeLookup {
+  barcode: string;
+  found: boolean;
+  name: string;
+  brand: string;
+  specification: string;
+  category: string;
+  icon: string;
+  image_url: string | null;
+}
+
 export const CATEGORIES = [
   "Frutas y Verduras",
   "Panadería",

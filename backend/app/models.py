@@ -1,4 +1,4 @@
-"""Modelos ORM de Mi Despensa (multiusuario, listas compartidas, urgentes y OAuth Alexa)."""
+"""Modelos ORM de Mi Despensa (multiusuario, listas compartidas, recetas, favoritos y OAuth Alexa)."""
 
 from datetime import datetime, timezone
 import uuid
@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     UniqueConstraint,
 )
@@ -132,6 +133,61 @@ class ShoppingItem(Base):
     )
 
     shopping_list: Mapped["ShoppingList"] = relationship(back_populates="items")
+
+
+class ItemStat(Base):
+    """Frecuencia de compra por usuario para la sección 'Lo de siempre'."""
+
+    __tablename__ = "item_stats"
+    __table_args__ = (
+        UniqueConstraint("user_id", "normalized_name", name="uq_user_item_stat"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    normalized_name: Mapped[str] = mapped_column(String(160), index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    specification: Mapped[str] = mapped_column(String(160), default="")
+    category: Mapped[str] = mapped_column(String(60), default="Otros")
+    icon: Mapped[str] = mapped_column(String(16), default="🛍️")
+    times_added: Mapped[int] = mapped_column(Integer, default=1)
+    last_added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class RecipePack(Base):
+    """Receta o pack reutilizable de ingredientes (ej. 'Tortilla de patatas', 'Barbacoa')."""
+
+    __tablename__ = "recipe_packs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(120), index=True)
+    icon: Mapped[str] = mapped_column(String(16), default="🍳")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    ingredients: Mapped[list["RecipeIngredient"]] = relationship(
+        back_populates="recipe", cascade="all, delete-orphan"
+    )
+
+
+class RecipeIngredient(Base):
+    __tablename__ = "recipe_ingredients"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    recipe_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recipe_packs.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    specification: Mapped[str] = mapped_column(String(160), default="")
+    category: Mapped[str] = mapped_column(String(60), default="Otros")
+    icon: Mapped[str] = mapped_column(String(16), default="🛍️")
+
+    recipe: Mapped["RecipePack"] = relationship(back_populates="ingredients")
 
 
 class OAuthAuthorizationCode(Base):

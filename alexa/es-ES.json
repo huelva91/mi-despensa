@@ -111,6 +111,29 @@
             "ya compré {item}",
             "ya hemos comprado {item}"
           ]
+        },
+        {
+          "name": "ApplyRecipeIntent",
+          "slots": [
+            {
+              "name": "recipe",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "añade la receta {recipe}",
+            "añada la receta {recipe}",
+            "añade la receta de {recipe}",
+            "añada la receta de {recipe}",
+            "añade los ingredientes de {recipe}",
+            "añada los ingredientes de {recipe}",
+            "añade el pack {recipe}",
+            "añada el pack {recipe}",
+            "añade el pack de {recipe}",
+            "pon la receta {recipe}",
+            "ponga la receta {recipe}",
+            "pon los ingredientes de {recipe}"
+          ]
         }
       ],
       "types": []

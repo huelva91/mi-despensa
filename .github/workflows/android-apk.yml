@@ -46,10 +46,13 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Allow cleartext HTTP for local Raspberry Pi testing
+      - name: Allow cleartext HTTP and camera permission for barcode scanner
         run: |
           if ! grep -q "usesCleartextTraffic" android/app/src/main/AndroidManifest.xml; then
             sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          fi
+          if ! grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml; then
+            sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />|' android/app/src/main/AndroidManifest.xml
           fi
 
       - name: Build Debug APK

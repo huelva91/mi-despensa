@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Mic, MicOff, Plus, Sparkles } from "lucide-react";
+import { Mic, MicOff, Plus, ScanBarcode, Sparkles } from "lucide-react";
 import {
   rememberCustomProduct,
   searchPredictiveProducts,
@@ -10,6 +10,7 @@ import type { ShoppingItem } from "../types";
 interface Props {
   items: ShoppingItem[];
   onAdd: (text: string) => Promise<ShoppingItem[]>;
+  onOpenBarcode?: () => void;
   disabled?: boolean;
 }
 
@@ -24,7 +25,7 @@ interface SpeechRecognitionInstance {
   stop: () => void;
 }
 
-export function QuickAddBar({ items, onAdd, disabled }: Props) {
+export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
@@ -151,6 +152,18 @@ export function QuickAddBar({ items, onAdd, disabled }: Props) {
             placeholder="Busca o añade (ej. leche, 2 kg de patatas y pan)..."
             className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
+
+          {onOpenBarcode && (
+            <button
+              type="button"
+              onClick={onOpenBarcode}
+              disabled={disabled}
+              title="Escanear código de barras"
+              className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer"
+            >
+              <ScanBarcode className="w-4 h-4" />
+            </button>
+          )}
 
           {SpeechRecognitionCtor && (
             <button

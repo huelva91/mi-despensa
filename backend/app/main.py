@@ -16,7 +16,7 @@ from app.config import get_settings
 from app.database import Base, get_engine, get_session_factory
 from app.models import User
 from app.realtime import realtime_manager
-from app.routers import alexa, auth, lists, oauth
+from app.routers import alexa, auth, barcode, lists, oauth, recipes
 from app.security import decode_access_token, hash_password
 from app.services import ensure_user_default_list
 
@@ -110,6 +110,8 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(lists.router)
+    app.include_router(recipes.router)
+    app.include_router(barcode.router)
     app.include_router(oauth.router)
     app.include_router(alexa.router)
 

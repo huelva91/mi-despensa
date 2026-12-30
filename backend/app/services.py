@@ -1,15 +1,30 @@
-"""Lógica de negocio compartida entre la API REST, WebSockets y la Skill nativa de Alexa."""
+"""Lógica de negocio compartida entre API REST, WebSockets, Recetas, Favoritos y Alexa."""
 
 from datetime import datetime, timezone
+import re
 from typing import List, Optional, Tuple
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.catalog import classify_item, normalize_text
 from app.item_parser import parse_shopping_utterance
-from app.models import ListMember, ShoppingItem, ShoppingList, User
+from app.models import (
+    ItemStat,
+    ListMember,
+    RecipeIngredient,
+    RecipePack,
+    ShoppingItem,
+    ShoppingList,
+    User,
+)
 from app.realtime import realtime_manager
+
+_TARGET_LIST_SUFFIX_RE = re.compile(
+    r"^(?P<items>.+?)\s+(?:a|en)\s+(?:(?:la|mi)\s+lista(?:\s+de)?\s+)?(?P<list_name>[\wáéíóúüñÁÉÍÓÚÜÑ ]{2,40})$",
+    re.IGNORECASE,
+)
 
 
 async def get_list_member_user_ids(db: AsyncSession, list_id: str) -> List[str]:
@@ -52,6 +67,51 @@ async def ensure_user_default_list(db: AsyncSession, user: User) -> ShoppingList
     await db.commit()
     await db.refresh(new_list)
     return new_list
+
+
+async def ensure_starter_recipes(db: AsyncSession, user_id: str) -> None:
+    """Crea 2 packs de ejemplo útiles la primera vez si el usuario aún no tiene recetas."""
+    existing_count = (
+        await db.execute(
+            select(func.count(RecipePack.id)).where(RecipePack.user_id == user_id)
+        )
+    ).scalar_one()
+    if existing_count > 0:
+        return
+
+    starters = [
+        (
+            "Tortilla de patatas",
+            "🍳",
+            [("Patatas", "1 kilo"), ("Huevos", "1 docena"), ("Cebolla", "2"), ("Aceite de oliva", "")],
+        ),
+        (
+            "Básicos de la semana",
+            "🧺",
+            [("Leche", "2 litros"), ("Pan", "1 barra"), ("Huevos", "1 docena"), ("Tomates", "1 kilo"), ("Plátanos", "")],
+        ),
+    ]
+    for title, icon, ingredients in starters:
+        pack = RecipePack(
+            user_id=user_id,
+            name=title,
+            normalized_name=normalize_text(title),
+            icon=icon,
+        )
+        db.add(pack)
+        await db.flush()
+        for ing_name, ing_spec in ingredients:
+            cat, ing_icon = classify_item(ing_name)
+            db.add(
+                RecipeIngredient(
+                    recipe_id=pack.id,
+                    name=ing_name,
+                    specification=ing_spec,
+                    category=cat,
+                    icon=ing_icon,
+                )
+            )
+    await db.commit()
 
 
 async def get_user_lists_with_counts(
@@ -129,6 +189,74 @@ async def get_user_list_by_name_or_default(
     return await ensure_user_default_list(db, user)
 
 
+async def extract_target_list_from_utterance(
+    db: AsyncSession, user: User, raw_text: str, explicit_list_name: str = ""
+) -> Tuple[ShoppingList, str]:
+    """Detecta si una frase dictada termina en 'a <nombre_lista>' (ej. 'ibuprofeno a farmacia').
+
+    Solo extrae el sufijo si coincide con una lista real del usuario, para no romper
+    productos como 'pollo a la plancha' o 'tomates en rama'.
+    """
+    if explicit_list_name.strip():
+        lst = await get_user_list_by_name_or_default(db, user, explicit_list_name)
+        return lst, raw_text
+
+    stmt = (
+        select(ShoppingList)
+        .join(ListMember, ListMember.list_id == ShoppingList.id)
+        .where(ListMember.user_id == user.id)
+    )
+    user_lists = list((await db.execute(stmt)).scalars().all())
+    by_norm = {normalize_text(lst.name): lst for lst in user_lists}
+
+    m = _TARGET_LIST_SUFFIX_RE.match(raw_text.strip())
+    if m:
+        candidate = normalize_text(m.group("list_name"))
+        if candidate in by_norm:
+            return by_norm[candidate], m.group("items").strip()
+
+    default_list = await ensure_user_default_list(db, user)
+    return default_list, raw_text
+
+
+async def _record_item_stat(
+    db: AsyncSession,
+    user_id: str,
+    name: str,
+    normalized_name: str,
+    specification: str,
+    category: str,
+    icon: str,
+) -> None:
+    stmt = select(ItemStat).where(
+        ItemStat.user_id == user_id,
+        ItemStat.normalized_name == normalized_name,
+    )
+    stat = (await db.execute(stmt)).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if stat:
+        stat.times_added += 1
+        stat.name = name
+        if specification:
+            stat.specification = specification
+        stat.category = category
+        stat.icon = icon
+        stat.last_added_at = now
+    else:
+        db.add(
+            ItemStat(
+                user_id=user_id,
+                normalized_name=normalized_name,
+                name=name,
+                specification=specification,
+                category=category,
+                icon=icon,
+                times_added=1,
+                last_added_at=now,
+            )
+        )
+
+
 async def upsert_single_item(
     db: AsyncSession,
     shopping_list: ShoppingList,
@@ -151,7 +279,19 @@ async def upsert_single_item(
     existing = (await db.execute(stmt)).scalar_one_or_none()
 
     auto_cat, auto_icon = classify_item(clean_name)
+    final_cat = category or auto_cat
+    final_icon = icon or auto_icon
     now = datetime.now(timezone.utc)
+
+    await _record_item_stat(
+        db=db,
+        user_id=user_id,
+        name=clean_name,
+        normalized_name=norm,
+        specification=clean_spec,
+        category=final_cat,
+        icon=final_icon,
+    )
 
     if existing:
         existing.name = clean_name
@@ -173,8 +313,8 @@ async def upsert_single_item(
         name=clean_name,
         normalized_name=norm,
         specification=clean_spec,
-        category=category or auto_cat,
-        icon=icon or auto_icon,
+        category=final_cat,
+        icon=final_icon,
         is_purchased=False,
         is_urgent=is_urgent,
         added_by_id=user_id,
@@ -211,6 +351,53 @@ async def add_items_from_natural_text(
         await db.refresh(item)
     await notify_list_change(db, shopping_list.id, "items_changed")
     return items
+
+
+async def apply_recipe_to_list(
+    db: AsyncSession,
+    recipe: RecipePack,
+    shopping_list: ShoppingList,
+    user_id: str,
+) -> List[ShoppingItem]:
+    added: List[ShoppingItem] = []
+    for ing in recipe.ingredients:
+        item = await upsert_single_item(
+            db=db,
+            shopping_list=shopping_list,
+            user_id=user_id,
+            name=ing.name,
+            specification=ing.specification,
+            category=ing.category,
+            icon=ing.icon,
+        )
+        added.append(item)
+    await db.commit()
+    for item in added:
+        await db.refresh(item)
+    await notify_list_change(db, shopping_list.id, "items_changed")
+    return added
+
+
+async def find_user_recipe_by_voice(
+    db: AsyncSession, user_id: str, raw_query: str
+) -> Optional[RecipePack]:
+    target = normalize_text(raw_query)
+    if not target:
+        return None
+    await ensure_starter_recipes(db, user_id)
+    stmt = (
+        select(RecipePack)
+        .options(selectinload(RecipePack.ingredients))
+        .where(RecipePack.user_id == user_id)
+    )
+    recipes = list((await db.execute(stmt)).scalars().all())
+    for r in recipes:
+        if r.normalized_name == target:
+            return r
+    for r in recipes:
+        if target in r.normalized_name or r.normalized_name in target:
+            return r
+    return None
 
 
 async def mark_item_purchased_by_voice(

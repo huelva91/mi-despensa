@@ -27,6 +27,9 @@ from app.models import ShoppingItem, User
 from app.security import decode_access_token
 from app.services import (
     add_items_from_natural_text,
+    apply_recipe_to_list,
+    extract_target_list_from_utterance,
+    find_user_recipe_by_voice,
     get_user_list_by_name_or_default,
     mark_item_purchased_by_voice,
 )
@@ -182,8 +185,10 @@ async def alexa_endpoint(
     if intent_name == "AddItemsIntent":
         raw_items = _get_slot(intent, "items")
         list_name = _get_slot(intent, "listName")
-        target_list = await get_user_list_by_name_or_default(db, user, list_name)
-        added = await add_items_from_natural_text(db, target_list, user.id, raw_items)
+        target_list, cleaned_items = await extract_target_list_from_utterance(
+            db, user, raw_items, list_name
+        )
+        added = await add_items_from_natural_text(db, target_list, user.id, cleaned_items)
 
         if not added:
             return JSONResponse(
@@ -225,6 +230,36 @@ async def alexa_endpoint(
             )
         )
 
+    if intent_name == "ApplyRecipeIntent":
+        raw_recipe = _get_slot(intent, "recipe")
+        list_name = _get_slot(intent, "listName")
+        target_list, cleaned_recipe = await extract_target_list_from_utterance(
+            db, user, raw_recipe, list_name
+        )
+        recipe = await find_user_recipe_by_voice(db, user.id, cleaned_recipe)
+        if not recipe:
+            return JSONResponse(
+                _build_alexa_response(
+                    f"No encontré ninguna receta o pack llamado {cleaned_recipe or 'ese nombre'} en Mi Despensa.",
+                    should_end_session=is_new_session,
+                )
+            )
+
+        added = await apply_recipe_to_list(db, recipe, target_list, user.id)
+        spoken = join_spanish_list([it.name for it in added])
+        speech = (
+            f"He añadido los {len(added)} ingredientes de {recipe.name} a tu lista "
+            f"{target_list.name}: {spoken}."
+        )
+        return JSONResponse(
+            _build_alexa_response(
+                speech,
+                should_end_session=is_new_session,
+                card_title=f"Receta: {recipe.name}",
+                card_content="\n".join(f"• {it.icon} {it.name}" for it in added),
+            )
+        )
+
     if intent_name == "ReadListIntent":
         list_name = _get_slot(intent, "listName")
         target_list = await get_user_list_by_name_or_default(db, user, list_name)
@@ -235,6 +270,7 @@ async def alexa_endpoint(
         items = list((await db.execute(stmt)).scalars().all())
         items.sort(
             key=lambda it: (
+                not it.is_urgent,
                 CATEGORY_ORDER.index(it.category)
                 if it.category in CATEGORY_ORDER
                 else len(CATEGORY_ORDER),
@@ -287,8 +323,10 @@ async def alexa_endpoint(
     if intent_name == "RemoveItemIntent":
         raw_item = _get_slot(intent, "item")
         list_name = _get_slot(intent, "listName")
-        target_list = await get_user_list_by_name_or_default(db, user, list_name)
-        matched = await mark_item_purchased_by_voice(db, target_list, raw_item)
+        target_list, cleaned_item = await extract_target_list_from_utterance(
+            db, user, raw_item, list_name
+        )
+        matched = await mark_item_purchased_by_voice(db, target_list, cleaned_item)
 
         if matched:
             speech = f"He marcado {matched.name} como comprado en tu lista {target_list.name}."

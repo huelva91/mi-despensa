@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Check, Flame, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useI18n } from "../context/I18nContext";
 import { CATEGORIES, type ShoppingItem } from "../types";
 
 interface Props {
@@ -45,6 +46,7 @@ function stepSpecification(current: string, delta: 1 | -1): string {
 }
 
 export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
+  const { t, translateCategory } = useI18n();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(item.name);
   const [spec, setSpec] = useState(item.specification);
@@ -79,7 +81,7 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
           type="text"
           value={spec}
           onChange={(e) => setSpec(e.target.value)}
-          placeholder="Cantidad o nota (ej. 2 litros)"
+          placeholder={t.specPlaceholder}
           className="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
         />
         <select
@@ -89,7 +91,7 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
         >
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {translateCategory(c)}
             </option>
           ))}
         </select>
@@ -104,7 +106,7 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
-            Urgente
+            {t.urgentLabel}
           </button>
           <div className="flex gap-1.5">
             <button
@@ -137,11 +139,10 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
       }`}
       onClick={() => onToggle(item)}
     >
-      {/* Botón rápido de urgente arriba a la izquierda */}
       {!item.is_purchased && (
         <button
           type="button"
-          title={item.is_urgent ? "Quitar urgente" : "Marcar urgente"}
+          title={item.is_urgent ? t.removeUrgentTitle : t.markUrgentTitle}
           onClick={(e) => {
             e.stopPropagation();
             onUpdate(item, { is_urgent: !item.is_urgent });
@@ -156,14 +157,13 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
         </button>
       )}
 
-      {/* Botones editar / eliminar arriba a la derecha */}
       <div
         className="absolute top-2 right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
-          title="Editar"
+          title={t.editTitle}
           onClick={() => {
             setName(item.name);
             setSpec(item.specification);
@@ -177,7 +177,7 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
         </button>
         <button
           type="button"
-          title="Eliminar"
+          title={t.deleteTitle}
           onClick={() => onDelete(item)}
           className="p-1 rounded-lg bg-slate-950/70 text-slate-400 hover:text-rose-400 cursor-pointer"
         >
@@ -201,7 +201,7 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
         >
           <button
             type="button"
-            title="Restar cantidad"
+            title={t.decreaseQtyTitle}
             onClick={() =>
               onUpdate(item, {
                 specification: stepSpecification(item.specification, -1),
@@ -226,7 +226,7 @@ export function ItemCard({ item, onToggle, onUpdate, onDelete }: Props) {
 
           <button
             type="button"
-            title="Sumar cantidad"
+            title={t.increaseQtyTitle}
             onClick={() =>
               onUpdate(item, {
                 specification: stepSpecification(item.specification, 1),

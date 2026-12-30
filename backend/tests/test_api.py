@@ -17,12 +17,18 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _alexa_envelope(req_type: str, intent_name: str = "", slots=None, access_token: str = ""):
+def _alexa_envelope(
+    req_type: str,
+    intent_name: str = "",
+    slots=None,
+    access_token: str = "",
+    locale: str = "es-ES",
+):
     req = {
         "type": req_type,
         "requestId": "amzn1.echo-api.request.test",
         "timestamp": _now_iso(),
-        "locale": "es-ES",
+        "locale": locale,
     }
     if req_type == "IntentRequest":
         req["intent"] = {
@@ -402,6 +408,91 @@ class TestLixtaAPI(unittest.TestCase):
             ),
         )
         self.assertIn("Tortilla de patatas", alexa_rec.json()["response"]["outputSpeech"]["text"])
+
+    def test_english_bilingual_parser_alexa_and_oauth(self):
+        headers = self._login_admin()
+        lists = self.client.get("/api/lists", headers=headers).json()
+        list_id = lists[0]["id"]
+
+        # 1. Smart English natural-language parsing + English category auto-classification
+        smart = self.client.post(
+            f"/api/lists/{list_id}/items/smart",
+            headers=headers,
+            json={
+                "text": "two liters of skim milk, a loaf of bread and half a dozen eggs, one and a half pounds of tomatoes and 3 apples"
+            },
+        )
+        self.assertEqual(smart.status_code, 201)
+        added = smart.json()["added"]
+        self.assertEqual(len(added), 5)
+
+        by_name = {it["name"]: it for it in added}
+        self.assertEqual(by_name["Skim milk"]["specification"], "2 liters")
+        self.assertEqual(by_name["Skim milk"]["category"], "Lácteos y Huevos")
+        self.assertEqual(by_name["Bread"]["specification"], "1 loaf")
+        self.assertEqual(by_name["Bread"]["category"], "Panadería")
+        self.assertEqual(by_name["Eggs"]["specification"], "half a dozen")
+        self.assertEqual(by_name["Eggs"]["category"], "Lácteos y Huevos")
+        self.assertEqual(by_name["Tomatoes"]["specification"], "1 and a half pounds")
+        self.assertEqual(by_name["Tomatoes"]["category"], "Frutas y Verduras")
+        self.assertEqual(by_name["Apples"]["specification"], "3")
+        self.assertEqual(by_name["Apples"]["category"], "Frutas y Verduras")
+
+        # 2. Alexa en-US LaunchRequest
+        launch = self.client.post(
+            "/api/alexa",
+            json=_alexa_envelope("LaunchRequest", locale="en-US"),
+        )
+        self.assertEqual(launch.status_code, 200)
+        self.assertIn("Hi, Lixta is ready", launch.json()["response"]["outputSpeech"]["text"])
+
+        # 3. Alexa en-US multi-list AddItemsIntent ('ibuprofen to the pharmacy list')
+        pharmacy = self.client.post(
+            "/api/lists", headers=headers, json={"name": "Pharmacy", "icon": "💊"}
+        ).json()
+        add_en = self.client.post(
+            "/api/alexa",
+            json=_alexa_envelope(
+                "IntentRequest",
+                "AddItemsIntent",
+                {"items": "ibuprofen to the pharmacy list"},
+                locale="en-US",
+            ),
+        )
+        self.assertEqual(add_en.status_code, 200)
+        self.assertIn("I've added Ibuprofen to your Pharmacy list", add_en.json()["response"]["outputSpeech"]["text"])
+        ph_items = self.client.get(f"/api/lists/{pharmacy['id']}/items", headers=headers).json()
+        self.assertEqual([it["name"] for it in ph_items], ["Ibuprofen"])
+
+        # 4. Alexa en-US ReadListIntent & RemoveItemIntent
+        read_en = self.client.post(
+            "/api/alexa",
+            json=_alexa_envelope("IntentRequest", "ReadListIntent", locale="en-US"),
+        )
+        self.assertIn("You have 5 items", read_en.json()["response"]["outputSpeech"]["text"])
+
+        rem_en = self.client.post(
+            "/api/alexa",
+            json=_alexa_envelope(
+                "IntentRequest", "RemoveItemIntent", {"item": "skim milk"}, locale="en-US"
+            ),
+        )
+        self.assertIn("I've checked off Skim milk", rem_en.json()["response"]["outputSpeech"]["text"])
+
+        # 5. Alexa OAuth page in English via Accept-Language header
+        oauth_en = self.client.get(
+            "/oauth/authorize",
+            params={
+                "client_id": "lixta-alexa",
+                "redirect_uri": "https://pitangui.amazon.com/api/skill/link/M123",
+                "state": "en-state",
+                "response_type": "code",
+            },
+            headers={"Accept-Language": "en-US,en;q=0.9"},
+        )
+        self.assertEqual(oauth_en.status_code, 200)
+        self.assertIn("Link with Alexa", oauth_en.text)
+        self.assertIn("Authorize & link Alexa", oauth_en.text)
 
 
 if __name__ == "__main__":

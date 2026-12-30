@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Server, WifiOff } from "lucide-react";
+import { CheckCircle2, Globe, Server, WifiOff } from "lucide-react";
 import { api, isNativeApp } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
 import { LixtaLogo } from "./LixtaLogo";
 
 declare global {
@@ -25,6 +26,7 @@ declare global {
 
 export function LoginScreen() {
   const { authConfig, login, register, loginWithGoogle, serverUrl, setServerUrl } = useAuth();
+  const { lang, setLangPref, t } = useI18n();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
@@ -67,7 +69,7 @@ export function LoginScreen() {
         try {
           await loginWithGoogle(resp.credential);
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Error al entrar con Google");
+          setError(err instanceof Error ? err.message : t.authError);
         } finally {
           setSubmitting(false);
         }
@@ -80,7 +82,7 @@ export function LoginScreen() {
       width: 310,
       text: "continue_with",
     });
-  }, [authConfig, loginWithGoogle]);
+  }, [authConfig, loginWithGoogle, t.authError]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,7 +95,7 @@ export function LoginScreen() {
         await register(username, password, displayName);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error de autenticación");
+      setError(err instanceof Error ? err.message : t.authError);
     } finally {
       setSubmitting(false);
     }
@@ -101,13 +103,21 @@ export function LoginScreen() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      <div className="w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-3xl p-7 shadow-2xl">
+      <div className="relative w-full max-w-sm bg-slate-900/90 border border-slate-800 rounded-3xl p-7 shadow-2xl">
+        <button
+          type="button"
+          onClick={() => setLangPref(lang === "es" ? "en" : "es")}
+          title={t.languageLabel}
+          className="absolute top-4 right-4 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+        >
+          <Globe className="w-3 h-3 text-emerald-400" />
+          {lang.toUpperCase()}
+        </button>
+
         <div className="flex flex-col items-center text-center mb-5">
           <LixtaLogo className="w-16 h-16 rounded-2xl shadow-lg shadow-emerald-500/20 mb-3" />
           <h1 className="text-2xl font-bold tracking-tight text-white">Lixta</h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Tu lista de la compra inteligente con Alexa
-          </p>
+          <p className="text-sm text-slate-400 mt-1">{t.loginSubtitle}</p>
 
           {native && (
             <button
@@ -128,10 +138,10 @@ export function LoginScreen() {
               )}
               <span className="truncate max-w-[230px]">
                 {connStatus === "ok"
-                  ? `Conectado · ${serverUrl}`
+                  ? t.connOk(serverUrl)
                   : connStatus === "error"
-                  ? `Sin conexión · ${serverUrl || "configurar"}`
-                  : `Conectando a ${serverUrl}...`}
+                  ? t.connErr(serverUrl)
+                  : t.connChecking(serverUrl)}
               </span>
             </button>
           )}
@@ -148,14 +158,15 @@ export function LoginScreen() {
             <div ref={googleBtnRef} className="min-h-[44px]" />
             <div className="flex items-center gap-3 w-full my-4">
               <div className="h-px flex-1 bg-slate-800" />
-              <span className="text-xs text-slate-500">o con usuario</span>
+              <span className="text-xs text-slate-500">{t.orWithUsername}</span>
               <div className="h-px flex-1 bg-slate-800" />
             </div>
           </div>
         ) : (
           <div className="mb-4 rounded-xl bg-slate-800/60 border border-slate-700/60 px-3 py-2 text-xs text-slate-400 text-center">
-            Google Auth listo — añade <code className="text-emerald-300">GOOGLE_CLIENT_ID</code> en{" "}
-            <code>.env</code> para activar el botón de Google.
+            {t.googleReadyHintBefore}{" "}
+            <code className="text-emerald-300">GOOGLE_CLIENT_ID</code>{" "}
+            {t.googleReadyHintMiddle} <code>.env</code> {t.googleReadyHintAfter}
           </div>
         )}
 
@@ -163,13 +174,13 @@ export function LoginScreen() {
           {mode === "register" && (
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1">
-                Nombre visible
+                {t.displayNameLabel}
               </label>
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Ej. Sergio"
+                placeholder={t.displayNamePlaceholder}
                 className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -177,7 +188,7 @@ export function LoginScreen() {
 
           <div>
             <label className="block text-xs font-medium text-slate-400 mb-1">
-              Usuario
+              {t.usernameLabel}
             </label>
             <input
               type="text"
@@ -192,7 +203,7 @@ export function LoginScreen() {
 
           <div>
             <label className="block text-xs font-medium text-slate-400 mb-1">
-              Contraseña
+              {t.passwordLabel}
             </label>
             <input
               type="password"
@@ -211,16 +222,18 @@ export function LoginScreen() {
             className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] disabled:opacity-60 text-slate-950 font-semibold py-2.5 text-sm transition cursor-pointer"
           >
             {submitting
-              ? "Entrando..."
+              ? t.signingIn
               : mode === "login"
-              ? "Iniciar sesión"
-              : "Crear cuenta"}
+              ? t.signIn
+              : t.createAccount}
           </button>
         </form>
 
         {mode === "login" && (
           <p className="text-[11px] text-slate-500 text-center mt-3">
-            Usuario de prueba: <span className="text-slate-300 font-mono">admin</span> · Contraseña:{" "}
+            {t.demoUserLabel}{" "}
+            <span className="text-slate-300 font-mono">admin</span> ·{" "}
+            {t.demoPassLabel}{" "}
             <span className="text-slate-300 font-mono">1234</span>
           </p>
         )}
@@ -234,7 +247,7 @@ export function LoginScreen() {
             }}
             className="text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer"
           >
-            {mode === "login" ? "Crear cuenta nueva" : "Ya tengo cuenta"}
+            {mode === "login" ? t.createNewAccount : t.alreadyHaveAccount}
           </button>
 
           <button
@@ -243,20 +256,20 @@ export function LoginScreen() {
             className="flex items-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer"
           >
             <Server className="w-3.5 h-3.5" />
-            Servidor
+            {t.serverBtn}
           </button>
         </div>
 
         {showServerBox && (
           <div className="mt-3 p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
             <label className="block text-[11px] text-slate-400">
-              URL de tu Raspberry Pi (Android APK / pruebas):
+              {t.serverUrlHelp}
             </label>
             <input
               type="text"
               value={draftUrl}
               onChange={(e) => setDraftUrl(e.target.value)}
-              placeholder="http://192.168.1.128:8081"
+              placeholder="https://pihole.tail07848c.ts.net"
               className="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
             />
             <button
@@ -268,7 +281,7 @@ export function LoginScreen() {
               }}
               className="w-full rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 py-1.5 font-medium cursor-pointer"
             >
-              Guardar y probar conexión
+              {t.saveAndTestConn}
             </button>
           </div>
         )}

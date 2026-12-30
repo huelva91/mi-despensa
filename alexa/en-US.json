@@ -1,0 +1,129 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "lixta",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AddItemsIntent",
+          "slots": [
+            {
+              "name": "items",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "add {items}",
+            "add {items} to the list",
+            "add {items} to my list",
+            "add {items} to the shopping list",
+            "add {items} to my shopping list",
+            "to add {items}",
+            "put {items}",
+            "put {items} on the list",
+            "put {items} on my list",
+            "put {items} on the shopping list",
+            "to put {items}",
+            "buy {items}",
+            "we need {items}",
+            "i need {items}",
+            "note {items}",
+            "write down {items}",
+            "remember {items}",
+            "also {items}",
+            "and {items}"
+          ]
+        },
+        {
+          "name": "ReadListIntent",
+          "slots": [],
+          "samples": [
+            "what is on the list",
+            "what is on my list",
+            "what is on the shopping list",
+            "what is on my shopping list",
+            "what do i need to buy",
+            "what do we need to buy",
+            "read the list",
+            "read my list",
+            "read the shopping list",
+            "to read the list",
+            "to read my list",
+            "check the list",
+            "check my list",
+            "tell me what is on the list",
+            "tell me my list"
+          ]
+        },
+        {
+          "name": "RemoveItemIntent",
+          "slots": [
+            {
+              "name": "item",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "mark {item}",
+            "mark {item} as bought",
+            "mark {item} as purchased",
+            "check off {item}",
+            "cross off {item}",
+            "remove {item}",
+            "remove {item} from the list",
+            "remove {item} from my list",
+            "delete {item}",
+            "delete {item} from the list",
+            "i bought {item}",
+            "we bought {item}",
+            "got {item}"
+          ]
+        },
+        {
+          "name": "ApplyRecipeIntent",
+          "slots": [
+            {
+              "name": "recipe",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "add recipe {recipe}",
+            "add the recipe {recipe}",
+            "add the {recipe} recipe",
+            "add ingredients for {recipe}",
+            "add the ingredients for {recipe}",
+            "add pack {recipe}",
+            "add the pack {recipe}",
+            "add the {recipe} pack",
+            "put the {recipe} recipe on the list"
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}

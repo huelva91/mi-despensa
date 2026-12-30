@@ -31,13 +31,39 @@ from app.services import ensure_user_default_list
 router = APIRouter(prefix="/oauth", tags=["oauth-alexa"])
 
 
+def _detect_oauth_lang(request: Request, explicit_lang: str = "") -> str:
+    if explicit_lang.lower().startswith("en"):
+        return "en"
+    if explicit_lang.lower().startswith("es"):
+        return "es"
+    accept = (request.headers.get("accept-language") or "").lower()
+    en_idx = accept.find("en")
+    es_idx = accept.find("es")
+    if en_idx != -1 and (es_idx == -1 or en_idx < es_idx):
+        return "en"
+    return "es"
+
+
 def _render_login_page(
     client_id: str,
     redirect_uri: str,
     state: str,
     error: str = "",
+    lang: str = "es",
 ) -> str:
     settings = get_settings()
+    is_en = lang == "en"
+    title = "Link with Alexa · Lixta" if is_en else "Vincular con Alexa · Lixta"
+    subtitle = (
+        "Sign in to link your account with Amazon Alexa."
+        if is_en
+        else "Inicia sesión para vincular tu cuenta con Amazon Alexa."
+    )
+    divider_text = "or with username" if is_en else "o con usuario"
+    user_label = "Username or email" if is_en else "Usuario o correo"
+    pwd_label = "Password" if is_en else "Contraseña"
+    submit_label = "Authorize & link Alexa" if is_en else "Autorizar y vincular Alexa"
+
     err_html = (
         f'<div class="err">{html.escape(error)}</div>' if error else ""
     )
@@ -50,7 +76,7 @@ def _render_login_page(
              data-client_id="{gid}"
              data-callback="onGoogleCredential"></div>
         <div class="g_id_signin" data-type="standard" data-size="large" data-width="300"></div>
-        <div class="divider"><span>o con usuario</span></div>
+        <div class="divider"><span>{divider_text}</span></div>
         <script>
           function onGoogleCredential(resp) {{
             document.getElementById('google_id_token').value = resp.credential;
@@ -60,11 +86,11 @@ def _render_login_page(
         """
 
     return f"""<!doctype html>
-<html lang="es">
+<html lang="{lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vincular con Alexa · Lixta</title>
+  <title>{title}</title>
   <style>
     body {{ font-family: system-ui, -apple-system, sans-serif; background:#020617; color:#f8fafc;
             display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:16px; }}
@@ -100,19 +126,20 @@ def _render_login_page(
       </svg>
       <h1>Lixta</h1>
     </div>
-    <p>Inicia sesión para vincular tu cuenta con Amazon Alexa.</p>
+    <p>{subtitle}</p>
     {err_html}
     {google_block}
     <form id="oauthForm" method="post" action="/oauth/authorize">
       <input type="hidden" name="client_id" value="{html.escape(client_id)}" />
       <input type="hidden" name="redirect_uri" value="{html.escape(redirect_uri)}" />
       <input type="hidden" name="state" value="{html.escape(state)}" />
+      <input type="hidden" name="lang" value="{html.escape(lang)}" />
       <input type="hidden" id="google_id_token" name="google_id_token" value="" />
-      <label for="username">Usuario o correo</label>
+      <label for="username">{user_label}</label>
       <input id="username" name="username" type="text" autocomplete="username" />
-      <label for="password">Contraseña</label>
+      <label for="password">{pwd_label}</label>
       <input id="password" name="password" type="password" autocomplete="current-password" />
-      <button type="submit">Autorizar y vincular Alexa</button>
+      <button type="submit">{submit_label}</button>
     </form>
   </div>
 </body>
@@ -121,22 +148,27 @@ def _render_login_page(
 
 @router.get("/authorize", response_class=HTMLResponse)
 async def oauth_authorize_form(
+    request: Request,
     client_id: str = Query(...),
     redirect_uri: str = Query(...),
     state: str = Query(""),
     response_type: str = Query("code"),
+    lang: str = Query(""),
 ) -> HTMLResponse:
     settings = get_settings()
     if client_id != settings.alexa_oauth_client_id or response_type != "code":
-        raise HTTPException(status_code=400, detail="Solicitud OAuth inválida.")
-    return HTMLResponse(_render_login_page(client_id, redirect_uri, state))
+        raise HTTPException(status_code=400, detail="Invalid OAuth request.")
+    resolved_lang = _detect_oauth_lang(request, lang)
+    return HTMLResponse(_render_login_page(client_id, redirect_uri, state, lang=resolved_lang))
 
 
 @router.post("/authorize")
 async def oauth_authorize_submit(
+    request: Request,
     client_id: str = Form(...),
     redirect_uri: str = Form(...),
     state: str = Form(""),
+    lang: str = Form(""),
     username: str = Form(""),
     password: str = Form(""),
     google_id_token: str = Form(""),
@@ -144,7 +176,8 @@ async def oauth_authorize_submit(
 ):
     settings = get_settings()
     if client_id != settings.alexa_oauth_client_id:
-        raise HTTPException(status_code=400, detail="client_id inválido.")
+        raise HTTPException(status_code=400, detail="Invalid client_id.")
+    resolved_lang = _detect_oauth_lang(request, lang)
 
     user: Optional[User] = None
     if google_id_token.strip():
@@ -166,7 +199,7 @@ async def oauth_authorize_submit(
                 user = User(
                     username=(email.split("@")[0] or "usuario")[:60],
                     email=email or None,
-                    display_name=claims.get("name") or "Usuario",
+                    display_name=claims.get("name") or "User",
                     avatar_url=claims.get("picture"),
                     google_sub=google_sub,
                 )
@@ -176,7 +209,15 @@ async def oauth_authorize_submit(
         except HTTPException:
             return HTMLResponse(
                 _render_login_page(
-                    client_id, redirect_uri, state, "No se pudo validar tu cuenta de Google."
+                    client_id,
+                    redirect_uri,
+                    state,
+                    (
+                        "Could not verify your Google account."
+                        if resolved_lang == "en"
+                        else "No se pudo validar tu cuenta de Google."
+                    ),
+                    lang=resolved_lang,
                 ),
                 status_code=401,
             )
@@ -196,7 +237,15 @@ async def oauth_authorize_submit(
     if not user:
         return HTMLResponse(
             _render_login_page(
-                client_id, redirect_uri, state, "Usuario o contraseña incorrectos."
+                client_id,
+                redirect_uri,
+                state,
+                (
+                    "Invalid username or password."
+                    if resolved_lang == "en"
+                    else "Usuario o contraseña incorrectos."
+                ),
+                lang=resolved_lang,
             ),
             status_code=401,
         )

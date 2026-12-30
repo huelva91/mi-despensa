@@ -5,6 +5,7 @@ import {
   searchPredictiveProducts,
   type CatalogEntry,
 } from "../catalog";
+import { useI18n } from "../context/I18nContext";
 import type { ShoppingItem } from "../types";
 
 interface Props {
@@ -26,6 +27,7 @@ interface SpeechRecognitionInstance {
 }
 
 export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
+  const { lang, t, translateCategory } = useI18n();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
@@ -45,8 +47,8 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
       : undefined;
 
   const { suggestions, hasExactMatch } = useMemo(
-    () => searchPredictiveProducts(text, items, 7),
-    [text, items]
+    () => searchPredictiveProducts(text, items, 7, lang),
+    [text, items, lang]
   );
 
   const cleanText = text.trim();
@@ -117,7 +119,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
   function startVoiceInput() {
     if (!SpeechRecognitionCtor || listening) return;
     const recognition = new SpeechRecognitionCtor();
-    recognition.lang = "es-ES";
+    recognition.lang = lang === "en" ? "en-US" : "es-ES";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
@@ -149,7 +151,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
             onKeyDown={handleKeyDown}
             disabled={disabled || busy}
             autoComplete="off"
-            placeholder="Busca o añade (ej. leche, 2 kg de patatas y pan)..."
+            placeholder={t.quickAddPlaceholder}
             className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
 
@@ -158,7 +160,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
               type="button"
               onClick={onOpenBarcode}
               disabled={disabled}
-              title="Escanear código de barras"
+              title={t.scanBarcodeTitle}
               className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer"
             >
               <ScanBarcode className="w-4 h-4" />
@@ -169,7 +171,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
             <button
               type="button"
               onClick={startVoiceInput}
-              title="Dictar por voz"
+              title={t.voiceInputTitle}
               className={`p-2.5 rounded-xl transition cursor-pointer ${
                 listening
                   ? "bg-rose-500 text-white animate-pulse"
@@ -186,7 +188,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-sm transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Añadir</span>
+            <span className="hidden sm:inline">{t.addBtn}</span>
           </button>
         </div>
       </form>
@@ -208,14 +210,14 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-white truncate">{entry.name}</p>
                   <p className="text-[11px] text-slate-400 truncate">
-                    {entry.category}
-                    {entry.isCustom ? " · Guardado por ti" : ""}
+                    {translateCategory(entry.category)}
+                    {entry.isCustom ? t.savedByYou : ""}
                   </p>
                 </div>
               </div>
               {entry.alreadyPending ? (
                 <span className="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                  En la lista
+                  {t.inListBadge}
                 </span>
               ) : (
                 <Plus className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -240,12 +242,10 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-emerald-200 truncate">
-                    Añadir «{cleanText}»
+                    {t.addCustomQuote(cleanText)}
                   </p>
                   <p className="text-[11px] text-emerald-300/75">
-                    {suggestions.length === 0
-                      ? "Producto nuevo — se recordará para futuras búsquedas"
-                      : "Añadir como producto nuevo o frase personalizada"}
+                    {suggestions.length === 0 ? t.newProductHint : t.customPhraseHint}
                   </p>
                 </div>
               </div>

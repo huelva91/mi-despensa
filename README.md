@@ -80,7 +80,7 @@ Para acceder desde fuera de casa, activar **Google Auth** y conectar **Amazon Al
 ## 5. Conectar la Skill nativa de Amazon Alexa
 
 1. En la **Alexa Developer Console**:
-   * **Build → Interaction Model → JSON Editor:** carga `alexa/es-ES.json` (nombre de invocación **`lixta`**) → **Save → Build Model**.
+   * **Build → Interaction Model → JSON Editor:** carga `alexa/es-ES.json` (español) y/o `alexa/en-US.json` (inglés `en-US`/`en-GB`/`en-CA`/`en-AU`), ambos con invocación **`lixta`** → **Save → Build Model**.
    * **Build → Endpoint → HTTPS:** pon `https://<tu-url-https>/api/alexa` y selecciona el certificado SSL wildcard de autoridad certificadora.
 2. **Para pruebas rápidas (solo tú):** ya funciona directamente con el usuario `admin` (`ALEXA_DEV_FALLBACK_USERNAME=admin`).
 3. **Para multiusuario / publicación oficial (Account Linking):**
@@ -90,12 +90,13 @@ Para acceder desde fuera de casa, activar **Google Auth** y conectar **Amazon Al
      * **Your Client ID / Secret:** los mismos que pongas en `.env` (`ALEXA_OAUTH_CLIENT_ID=lixta-alexa` y `ALEXA_OAUTH_CLIENT_SECRET`).
    * Pon `ALEXA_DEV_FALLBACK_USERNAME=` vacío en `.env` y rellena `ALEXA_SKILL_ID=amzn1.ask.skill....`.
 
-### Comandos de voz soportados por Alexa
+### Comandos de voz soportados por Alexa (ES / EN)
 * *"Alexa, dile a Lixta que añada dos litros de leche desnatada, una barra de pan y media docena de huevos"*
 * *"Alexa, dile a Lixta que añada ibuprofeno a la lista farmacia"*
-* *"Alexa, pídele a Lixta que lea la lista"*
-* *"Alexa, dile a Lixta que marque leche como comprada"*
-* *"Alexa, dile a Lixta que añada la receta tortilla"*
+* *"Alexa, pídele a Lixta que lea la lista"* / *"Alexa, dile a Lixta que añada la receta tortilla"*
+* *"Alexa, tell Lixta to add two liters of skim milk, a loaf of bread and half a dozen eggs"*
+* *"Alexa, tell Lixta to add ibuprofen to the pharmacy list"*
+* *"Alexa, ask Lixta what is on my list"* / *"Alexa, tell Lixta to check off milk"*
 
 ---
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { Plus, Star } from "lucide-react";
 import { normalizeText } from "../catalog";
+import { useI18n } from "../context/I18nContext";
 import type { FavoriteItem, ShoppingItem } from "../types";
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function FavoritesStrip({ favorites, pendingItems, onQuickAdd }: Props) {
+  const { t } = useI18n();
   const pendingNames = new Set(pendingItems.map((i) => normalizeText(i.name)));
   const available = favorites.filter((f) => !pendingNames.has(normalizeText(f.name)));
 
@@ -20,7 +22,7 @@ export function FavoritesStrip({ favorites, pendingItems, onQuickAdd }: Props) {
       <div className="flex items-center gap-1.5 mb-2 px-1">
         <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400/30" />
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Lo de siempre
+          {t.favoritesHeading}
         </span>
       </div>
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">

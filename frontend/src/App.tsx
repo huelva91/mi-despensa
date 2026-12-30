@@ -21,6 +21,7 @@ import { RecipesModal } from "./components/RecipesModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { ShareListModal } from "./components/ShareListModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { I18nProvider, useI18n } from "./context/I18nContext";
 import {
   enqueueOfflineAction,
   flushOfflineQueue,
@@ -44,6 +45,7 @@ const KEEP_AWAKE_KEY = "mi_despensa_keep_awake";
 
 function Dashboard() {
   const { user } = useAuth();
+  const { t, translateCategory } = useI18n();
   const [lists, setLists] = useState<ShoppingList[]>(() => loadCachedLists());
   const [activeListId, setActiveListId] = useState<string | null>(
     () => loadCachedLists()[0]?.id ?? null
@@ -555,7 +557,7 @@ function Dashboard() {
   }
 
   const activeListName =
-    lists.find((l) => l.id === activeListId)?.name || "Compra";
+    lists.find((l) => l.id === activeListId)?.name || t.defaultListName;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -568,16 +570,16 @@ function Dashboard() {
                 <h1 className="text-base font-bold leading-tight tracking-tight text-white">Lixta</h1>
                 {wsConnected && !offline && (
                   <span
-                    title="Sincronización en tiempo real activa"
+                    title={t.liveSyncTitle}
                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-medium text-emerald-300"
                   >
                     <Wifi className="w-2.5 h-2.5" />
-                    En vivo
+                    {t.liveBadge}
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-400">
-                Hola, {user?.display_name || user?.username}
+                {t.helloUser(user?.display_name || user?.username || "")}
               </p>
             </div>
           </div>
@@ -586,16 +588,16 @@ function Dashboard() {
             <button
               type="button"
               onClick={() => setShowRecipes(true)}
-              title="Recetas y packs"
+              title={t.recipesTitle}
               className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-emerald-300 hover:bg-slate-900 transition cursor-pointer"
             >
               <BookOpen className="w-4 h-4 text-emerald-400" />
-              <span className="hidden sm:inline">Recetas</span>
+              <span className="hidden sm:inline">{t.recipesButton}</span>
             </button>
             <button
               type="button"
               onClick={() => syncAll(false)}
-              title="Sincronizar ahora"
+              title={t.syncNowTitle}
               className="p-2 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-900 transition cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin text-emerald-400" : ""}`} />
@@ -603,7 +605,7 @@ function Dashboard() {
             <button
               type="button"
               onClick={() => setShowSettings(true)}
-              title="Ajustes"
+              title={t.settingsTitle}
               className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition cursor-pointer"
             >
               <Settings className="w-4 h-4" />
@@ -617,8 +619,8 @@ function Dashboard() {
           <div className="mb-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <CloudOff className="w-4 h-4 shrink-0" />
-              Modo sin conexión · Puedes seguir tachando y añadiendo productos.
-              {queuedCount > 0 ? ` (${queuedCount} pendientes de sincronizar)` : ""}
+              {t.offlineBanner}
+              {queuedCount > 0 ? t.offlinePending(queuedCount) : ""}
             </span>
           </div>
         )}
@@ -655,12 +657,10 @@ function Dashboard() {
         {pendingItems.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-800 py-14 px-6 text-center">
             <p className="text-4xl mb-3">🛒</p>
-            <p className="text-base font-semibold text-slate-200">Tu lista está vacía</p>
+            <p className="text-base font-semibold text-slate-200">{t.emptyTitle}</p>
             <p className="text-sm text-slate-400 mt-1">
-              Escribe varios productos arriba o pídeselo a Alexa:{" "}
-              <span className="text-emerald-400">
-                "Alexa, dile a Lixta que añada leche y pan"
-              </span>
+              {t.emptyHintPrefix}{" "}
+              <span className="text-emerald-400">{t.emptyAlexaExample}</span>
             </p>
           </div>
         ) : groupByCategory ? (
@@ -669,7 +669,7 @@ function Dashboard() {
               <section key={category}>
                 <div className="flex items-center justify-between mb-2.5 px-1">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    {category}
+                    {translateCategory(category)}
                   </h2>
                   <span className="text-xs text-slate-500">{catItems.length}</span>
                 </div>
@@ -705,7 +705,7 @@ function Dashboard() {
           <section className="mt-10 pt-6 border-t border-slate-900">
             <div className="flex items-center justify-between mb-3 px-1">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Comprado recientemente ({purchasedItems.length}) — toca para volver a añadir
+                {t.purchasedHeader(purchasedItems.length)}
               </h2>
               <button
                 type="button"
@@ -713,7 +713,7 @@ function Dashboard() {
                 className="flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Limpiar
+                {t.clearPurchased}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -775,11 +775,12 @@ function Dashboard() {
 
 function RootRouter() {
   const { user, loading } = useAuth();
+  const { t } = useI18n();
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-400 text-sm">
         <LixtaLogo className="w-12 h-12 rounded-2xl animate-pulse" />
-        <span>Cargando Lixta...</span>
+        <span>{t.loadingApp}</span>
       </div>
     );
   }
@@ -788,8 +789,10 @@ function RootRouter() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <RootRouter />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <RootRouter />
+      </AuthProvider>
+    </I18nProvider>
   );
 }

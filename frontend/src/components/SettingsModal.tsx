@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Globe,
   KeyRound,
   LayoutGrid,
   LogOut,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { useI18n, type LangPref } from "../context/I18nContext";
 
 interface Props {
   groupByCategory: boolean;
@@ -33,6 +35,7 @@ export function SettingsModal({
   onClose,
 }: Props) {
   const { user, serverUrl, setServerUrl, logout } = useAuth();
+  const { langPref, setLangPref, t } = useI18n();
   const [draftUrl, setDraftUrl] = useState(serverUrl);
   const [saved, setSaved] = useState(false);
 
@@ -45,25 +48,31 @@ export function SettingsModal({
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     if (newPwd.length < 4) {
-      setPwdMsg({ ok: false, text: "La nueva contraseña debe tener al menos 4 caracteres." });
+      setPwdMsg({ ok: false, text: t.pwdTooShort });
       return;
     }
     setPwdBusy(true);
     setPwdMsg(null);
     try {
       await api.changePassword(currentPwd, newPwd);
-      setPwdMsg({ ok: true, text: "Contraseña actualizada correctamente ✓" });
+      setPwdMsg({ ok: true, text: t.pwdUpdatedOk });
       setCurrentPwd("");
       setNewPwd("");
     } catch (err) {
       setPwdMsg({
         ok: false,
-        text: err instanceof Error ? err.message : "No se pudo cambiar la contraseña",
+        text: err instanceof Error ? err.message : t.pwdUpdateErr,
       });
     } finally {
       setPwdBusy(false);
     }
   }
+
+  const langOptions: Array<{ value: LangPref; label: string }> = [
+    { value: "auto", label: t.langAuto },
+    { value: "es", label: "ES" },
+    { value: "en", label: "EN" },
+  ];
 
   return (
     <div
@@ -75,7 +84,7 @@ export function SettingsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white">Ajustes</h2>
+          <h2 className="text-lg font-bold text-white">{t.settingsHeading}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -107,16 +116,43 @@ export function SettingsModal({
           </div>
         </div>
 
-        {/* Preferencias de interfaz y supermercado */}
+        {/* Preferencias */}
         <div className="space-y-2.5">
+          {/* Idioma / Language */}
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white flex items-center gap-1.5">
+                <Globe className="w-4 h-4 text-emerald-400 shrink-0" />
+                {t.languageLabel}
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">{t.languageDesc}</p>
+            </div>
+            <div className="flex rounded-xl bg-slate-900 border border-slate-800 p-0.5 shrink-0">
+              {langOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setLangPref(opt.value)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    langPref === opt.value
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-white flex items-center gap-1.5">
                 <LayoutGrid className="w-4 h-4 text-emerald-400 shrink-0" />
-                Organizar por secciones
+                {t.groupBySectionsLabel}
               </p>
               <p className="text-xs text-slate-400 mt-0.5">
-                Agrupa los productos por pasillos del supermercado
+                {t.groupBySectionsDesc}
               </p>
             </div>
             <button
@@ -144,11 +180,9 @@ export function SettingsModal({
                 ) : (
                   <Moon className="w-4 h-4 text-emerald-400 shrink-0" />
                 )}
-                Tema {theme === "light" ? "claro" : "oscuro"}
+                {t.themeLabel(theme)}
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Cambia entre aspecto oscuro y claro de alto contraste
-              </p>
+              <p className="text-xs text-slate-400 mt-0.5">{t.themeDesc}</p>
             </div>
             <button
               type="button"
@@ -171,11 +205,9 @@ export function SettingsModal({
             <div className="min-w-0">
               <p className="text-sm font-semibold text-white flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
-                Pantalla encendida (súper)
+                {t.keepAwakeLabel}
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Evita que se bloquee la pantalla mientras compras
-              </p>
+              <p className="text-xs text-slate-400 mt-0.5">{t.keepAwakeDesc}</p>
             </div>
             <button
               type="button"
@@ -204,9 +236,11 @@ export function SettingsModal({
           >
             <span className="flex items-center gap-1.5">
               <KeyRound className="w-3.5 h-3.5 text-emerald-400" />
-              Cambiar contraseña
+              {t.changePasswordTitle}
             </span>
-            <span className="text-emerald-400">{showPwdForm ? "Ocultar" : "Abrir"}</span>
+            <span className="text-emerald-400">
+              {showPwdForm ? t.hideLabel : t.openLabel}
+            </span>
           </button>
 
           {showPwdForm && (
@@ -215,7 +249,7 @@ export function SettingsModal({
                 type="password"
                 value={currentPwd}
                 onChange={(e) => setCurrentPwd(e.target.value)}
-                placeholder="Contraseña actual"
+                placeholder={t.currentPwdPlaceholder}
                 className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
               <input
@@ -224,7 +258,7 @@ export function SettingsModal({
                 minLength={4}
                 value={newPwd}
                 onChange={(e) => setNewPwd(e.target.value)}
-                placeholder="Nueva contraseña (mín. 4 caracteres)"
+                placeholder={t.newPwdPlaceholder}
                 className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
               {pwdMsg && (
@@ -241,7 +275,7 @@ export function SettingsModal({
                 disabled={pwdBusy}
                 className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs py-2 cursor-pointer"
               >
-                {pwdBusy ? "Actualizando..." : "Guardar nueva contraseña"}
+                {pwdBusy ? t.updatingBtn : t.saveNewPwdBtn}
               </button>
             </form>
           )}
@@ -251,7 +285,7 @@ export function SettingsModal({
         <div className="space-y-2">
           <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
             <Server className="w-3.5 h-3.5 text-emerald-400" />
-            Servidor Raspberry Pi / API
+            {t.serverSectionLabel}
           </label>
           <input
             type="text"
@@ -271,18 +305,18 @@ export function SettingsModal({
             }}
             className="w-full rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-emerald-300 py-2 cursor-pointer"
           >
-            {saved ? "Guardado ✓" : "Guardar URL del servidor"}
+            {saved ? t.savedBtn : t.saveServerUrlBtn}
           </button>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 space-y-1">
           <p className="font-semibold flex items-center gap-1.5">
-            <Mic className="w-3.5 h-3.5" /> Skill nativa de Amazon Alexa
+            <Mic className="w-3.5 h-3.5" /> {t.alexaSectionTitle}
           </p>
           <p className="text-emerald-200/80">
-            Endpoint HTTPS: <code className="text-emerald-300">/api/alexa</code> · Account Linking:{" "}
-            <code className="text-emerald-300">/oauth/authorize</code> y{" "}
-            <code className="text-emerald-300">/oauth/token</code>.
+            {t.alexaSectionDesc1} <code className="text-emerald-300">/api/alexa</code>{" "}
+            {t.alexaSectionDesc2} <code className="text-emerald-300">/oauth/authorize</code>{" "}
+            {t.alexaSectionAnd} <code className="text-emerald-300">/oauth/token</code>.
           </p>
         </div>
 
@@ -295,7 +329,7 @@ export function SettingsModal({
           className="w-full flex items-center justify-center gap-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold py-2.5 text-sm cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
-          Cerrar sesión
+          {t.logoutBtn}
         </button>
       </div>
     </div>

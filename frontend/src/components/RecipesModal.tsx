@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, Check, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { api } from "../api";
+import { useI18n } from "../context/I18nContext";
 import type { RecipePack } from "../types";
 
 interface Props {
@@ -18,6 +19,7 @@ export function RecipesModal({
   onApplied,
   onClose,
 }: Props) {
+  const { t } = useI18n();
   const [recipes, setRecipes] = useState<RecipePack[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -34,11 +36,11 @@ export function RecipesModal({
       setRecipes(await api.getRecipes());
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron cargar las recetas");
+      setError(err instanceof Error ? err.message : t.errLoadRecipes);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t.errLoadRecipes]);
 
   useEffect(() => {
     loadRecipes();
@@ -56,7 +58,7 @@ export function RecipesModal({
       setCreating(false);
       await loadRecipes();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo crear la receta");
+      setError(err instanceof Error ? err.message : t.errCreateRecipe);
     } finally {
       setBusyId(null);
     }
@@ -72,14 +74,14 @@ export function RecipesModal({
       setAppliedId(recipe.id);
       window.setTimeout(() => setAppliedId(null), 1800);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo añadir la receta");
+      setError(err instanceof Error ? err.message : t.errApplyRecipe);
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleDelete(recipe: RecipePack) {
-    if (!window.confirm(`¿Eliminar el pack «${recipe.name}»?`)) return;
+    if (!window.confirm(t.confirmDeleteRecipe(recipe.name))) return;
     setBusyId(recipe.id);
     try {
       await api.deleteRecipe(recipe.id);
@@ -102,10 +104,10 @@ export function RecipesModal({
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-emerald-400" />
-              Recetas y Packs
+              {t.recipesModalTitle}
             </h2>
             <p className="text-xs text-slate-400">
-              Añade todos los ingredientes a «{activeListName}» en 1 toque o desde Alexa
+              {t.recipesModalSubtitle(activeListName)}
             </p>
           </div>
           <button
@@ -148,7 +150,7 @@ export function RecipesModal({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Nombre (ej. Barbacoa, Paella, Desayuno...)"
+                placeholder={t.recipeNamePlaceholder}
                 className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
               <textarea
@@ -156,7 +158,7 @@ export function RecipesModal({
                 required
                 value={ingredientsText}
                 onChange={(e) => setIngredientsText(e.target.value)}
-                placeholder={"Un ingrediente por línea o separados por comas:\n2 kilos de chorizo\n1 barra de pan\n6 cervezas"}
+                placeholder={t.recipeIngredientsPlaceholder}
                 className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
               <div className="flex justify-end gap-2">
@@ -165,14 +167,14 @@ export function RecipesModal({
                   onClick={() => setCreating(false)}
                   className="px-3.5 py-2 rounded-xl bg-slate-800 text-xs text-slate-300 cursor-pointer"
                 >
-                  Cancelar
+                  {t.cancelBtn}
                 </button>
                 <button
                   type="submit"
                   disabled={busyId === "create"}
                   className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer"
                 >
-                  {busyId === "create" ? "Guardando..." : "Guardar pack"}
+                  {busyId === "create" ? t.savingBtn : t.savePackBtn}
                 </button>
               </div>
             </form>
@@ -183,12 +185,12 @@ export function RecipesModal({
               className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-2xl border border-dashed border-slate-700 hover:border-emerald-500/60 text-xs font-medium text-emerald-300 hover:bg-slate-950/60 transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              Crear nueva receta o pack
+              {t.createRecipeBtn}
             </button>
           )}
 
           {loading ? (
-            <p className="text-center text-sm text-slate-400 py-8">Cargando recetas...</p>
+            <p className="text-center text-sm text-slate-400 py-8">{t.loadingRecipes}</p>
           ) : (
             recipes.map((recipe) => (
               <div
@@ -214,19 +216,19 @@ export function RecipesModal({
                       {appliedId === recipe.id ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
-                          Añadida
+                          {t.addedBadge}
                         </>
                       ) : (
                         <>
                           <ShoppingCart className="w-3.5 h-3.5" />
-                          Añadir ({recipe.ingredients.length})
+                          {t.addCountBtn(recipe.ingredients.length)}
                         </>
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(recipe)}
-                      title="Eliminar receta"
+                      title={t.deleteRecipeTitle}
                       className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-900 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />

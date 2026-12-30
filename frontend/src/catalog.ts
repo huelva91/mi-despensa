@@ -227,6 +227,150 @@ export const SPANISH_CATALOG: CatalogEntry[] = [
   { name: "Toallitas", category: "Higiene", icon: "🧻" },
 ];
 
+export const ENGLISH_CATALOG: CatalogEntry[] = [
+  // Produce
+  { name: "Apples", category: "Frutas y Verduras", icon: "🍎" },
+  { name: "Avocados", category: "Frutas y Verduras", icon: "🥑" },
+  { name: "Bananas", category: "Frutas y Verduras", icon: "🍌" },
+  { name: "Bell peppers", category: "Frutas y Verduras", icon: "🫑" },
+  { name: "Blueberries", category: "Frutas y Verduras", icon: "🫐" },
+  { name: "Broccoli", category: "Frutas y Verduras", icon: "🥦" },
+  { name: "Carrots", category: "Frutas y Verduras", icon: "🥕" },
+  { name: "Celery", category: "Frutas y Verduras", icon: "🥬" },
+  { name: "Cherries", category: "Frutas y Verduras", icon: "🍒" },
+  { name: "Cucumber", category: "Frutas y Verduras", icon: "🥒" },
+  { name: "Eggplant", category: "Frutas y Verduras", icon: "🍆" },
+  { name: "Garlic", category: "Frutas y Verduras", icon: "🧄" },
+  { name: "Ginger", category: "Frutas y Verduras", icon: "🫚" },
+  { name: "Grapes", category: "Frutas y Verduras", icon: "🍇" },
+  { name: "Lemons", category: "Frutas y Verduras", icon: "🍋" },
+  { name: "Lettuce", category: "Frutas y Verduras", icon: "🥬" },
+  { name: "Limes", category: "Frutas y Verduras", icon: "🍋" },
+  { name: "Mango", category: "Frutas y Verduras", icon: "🥭" },
+  { name: "Mushrooms", category: "Frutas y Verduras", icon: "🍄" },
+  { name: "Onions", category: "Frutas y Verduras", icon: "🧅" },
+  { name: "Oranges", category: "Frutas y Verduras", icon: "🍊" },
+  { name: "Peaches", category: "Frutas y Verduras", icon: "🍑" },
+  { name: "Pears", category: "Frutas y Verduras", icon: "🍐" },
+  { name: "Pineapple", category: "Frutas y Verduras", icon: "🍍" },
+  { name: "Potatoes", category: "Frutas y Verduras", icon: "🥔" },
+  { name: "Raspberries", category: "Frutas y Verduras", icon: "🍓" },
+  { name: "Salad mix", category: "Frutas y Verduras", icon: "🥗" },
+  { name: "Spinach", category: "Frutas y Verduras", icon: "🥬" },
+  { name: "Strawberries", category: "Frutas y Verduras", icon: "🍓" },
+  { name: "Tomatoes", category: "Frutas y Verduras", icon: "🍅" },
+  { name: "Watermelon", category: "Frutas y Verduras", icon: "🍉" },
+  { name: "Zucchini", category: "Frutas y Verduras", icon: "🥒" },
+  // Bakery
+  { name: "Bagels", category: "Panadería", icon: "🥯" },
+  { name: "Baguette", category: "Panadería", icon: "🥖" },
+  { name: "Bread", category: "Panadería", icon: "🥖" },
+  { name: "Burger buns", category: "Panadería", icon: "🍔" },
+  { name: "Cookies", category: "Panadería", icon: "🍪" },
+  { name: "Croissants", category: "Panadería", icon: "🥐" },
+  { name: "Muffins", category: "Panadería", icon: "🧁" },
+  { name: "Sliced bread", category: "Panadería", icon: "🍞" },
+  { name: "Tortillas", category: "Panadería", icon: "🫓" },
+  { name: "Whole wheat bread", category: "Panadería", icon: "🍞" },
+  // Dairy & Eggs
+  { name: "Almond milk", category: "Lácteos y Huevos", icon: "🥛" },
+  { name: "Butter", category: "Lácteos y Huevos", icon: "🧈" },
+  { name: "Cheddar cheese", category: "Lácteos y Huevos", icon: "🧀" },
+  { name: "Cheese", category: "Lácteos y Huevos", icon: "🧀" },
+  { name: "Cream cheese", category: "Lácteos y Huevos", icon: "🧀" },
+  { name: "Eggs", category: "Lácteos y Huevos", icon: "🥚" },
+  { name: "Greek yogurt", category: "Lácteos y Huevos", icon: "🥣" },
+  { name: "Heavy cream", category: "Lácteos y Huevos", icon: "🥛" },
+  { name: "Milk", category: "Lácteos y Huevos", icon: "🥛" },
+  { name: "Mozzarella", category: "Lácteos y Huevos", icon: "🧀" },
+  { name: "Oat milk", category: "Lácteos y Huevos", icon: "🥛" },
+  { name: "Parmesan", category: "Lácteos y Huevos", icon: "🧀" },
+  { name: "Skim milk", category: "Lácteos y Huevos", icon: "🥛" },
+  { name: "Yogurt", category: "Lácteos y Huevos", icon: "🥣" },
+  // Meat & Fish
+  { name: "Bacon", category: "Carnes y Pescados", icon: "🥓" },
+  { name: "Beef steak", category: "Carnes y Pescados", icon: "🥩" },
+  { name: "Chicken breast", category: "Carnes y Pescados", icon: "🍗" },
+  { name: "Chicken thighs", category: "Carnes y Pescados", icon: "🍗" },
+  { name: "Ground beef", category: "Carnes y Pescados", icon: "🥩" },
+  { name: "Ham", category: "Carnes y Pescados", icon: "🥓" },
+  { name: "Pork chops", category: "Carnes y Pescados", icon: "🥩" },
+  { name: "Salmon", category: "Carnes y Pescados", icon: "🐟" },
+  { name: "Sausages", category: "Carnes y Pescados", icon: "🌭" },
+  { name: "Shrimp", category: "Carnes y Pescados", icon: "🦐" },
+  { name: "Tuna", category: "Carnes y Pescados", icon: "🐟" },
+  { name: "Turkey", category: "Carnes y Pescados", icon: "🍗" },
+  // Pantry
+  { name: "Almonds", category: "Despensa", icon: "🥜" },
+  { name: "Beans", category: "Despensa", icon: "🫘" },
+  { name: "Black pepper", category: "Despensa", icon: "🧂" },
+  { name: "Cereal", category: "Despensa", icon: "🥣" },
+  { name: "Chickpeas", category: "Despensa", icon: "🫘" },
+  { name: "Chocolate", category: "Despensa", icon: "🍫" },
+  { name: "Coffee", category: "Despensa", icon: "☕" },
+  { name: "Flour", category: "Despensa", icon: "🌾" },
+  { name: "Honey", category: "Despensa", icon: "🍯" },
+  { name: "Jam", category: "Despensa", icon: "🍓" },
+  { name: "Ketchup", category: "Despensa", icon: "🥫" },
+  { name: "Lentils", category: "Despensa", icon: "🫘" },
+  { name: "Mayonnaise", category: "Despensa", icon: "🥫" },
+  { name: "Mustard", category: "Despensa", icon: "🥫" },
+  { name: "Oats", category: "Despensa", icon: "🥣" },
+  { name: "Olive oil", category: "Despensa", icon: "🫒" },
+  { name: "Olives", category: "Despensa", icon: "🫒" },
+  { name: "Pasta", category: "Despensa", icon: "🍝" },
+  { name: "Peanut butter", category: "Despensa", icon: "🥜" },
+  { name: "Potato chips", category: "Despensa", icon: "🍟" },
+  { name: "Rice", category: "Despensa", icon: "🍚" },
+  { name: "Salt", category: "Despensa", icon: "🧂" },
+  { name: "Soy sauce", category: "Despensa", icon: "🥫" },
+  { name: "Spaghetti", category: "Despensa", icon: "🍝" },
+  { name: "Sugar", category: "Despensa", icon: "🍬" },
+  { name: "Tea", category: "Despensa", icon: "🫖" },
+  { name: "Tomato sauce", category: "Despensa", icon: "🥫" },
+  { name: "Vinegar", category: "Despensa", icon: "🍾" },
+  // Drinks
+  { name: "Apple juice", category: "Bebidas", icon: "🧃" },
+  { name: "Beer", category: "Bebidas", icon: "🍺" },
+  { name: "Coca-Cola", category: "Bebidas", icon: "🥤" },
+  { name: "Orange juice", category: "Bebidas", icon: "🧃" },
+  { name: "Red wine", category: "Bebidas", icon: "🍷" },
+  { name: "Sparkling water", category: "Bebidas", icon: "💧" },
+  { name: "Water", category: "Bebidas", icon: "💧" },
+  { name: "White wine", category: "Bebidas", icon: "🍷" },
+  // Frozen
+  { name: "Frozen peas", category: "Congelados", icon: "🫛" },
+  { name: "Frozen pizza", category: "Congelados", icon: "🍕" },
+  { name: "Frozen vegetables", category: "Congelados", icon: "🥦" },
+  { name: "Ice", category: "Congelados", icon: "🧊" },
+  { name: "Ice cream", category: "Congelados", icon: "🍨" },
+  // Cleaning & Home
+  { name: "Aluminum foil", category: "Limpieza y Hogar", icon: "📦" },
+  { name: "Batteries", category: "Limpieza y Hogar", icon: "🔋" },
+  { name: "Bleach", category: "Limpieza y Hogar", icon: "🧴" },
+  { name: "Dish soap", category: "Limpieza y Hogar", icon: "🍽️" },
+  { name: "Dishwasher pods", category: "Limpieza y Hogar", icon: "🍽️" },
+  { name: "Laundry detergent", category: "Limpieza y Hogar", icon: "🧺" },
+  { name: "Napkins", category: "Limpieza y Hogar", icon: "🧻" },
+  { name: "Paper towels", category: "Limpieza y Hogar", icon: "🧻" },
+  { name: "Sponges", category: "Limpieza y Hogar", icon: "🧽" },
+  { name: "Toilet paper", category: "Limpieza y Hogar", icon: "🧻" },
+  { name: "Trash bags", category: "Limpieza y Hogar", icon: "🗑️" },
+  // Personal Care
+  { name: "Body wash", category: "Higiene", icon: "🧼" },
+  { name: "Conditioner", category: "Higiene", icon: "🧴" },
+  { name: "Deodorant", category: "Higiene", icon: "🧴" },
+  { name: "Diapers", category: "Higiene", icon: "👶" },
+  { name: "Hand soap", category: "Higiene", icon: "🧼" },
+  { name: "Razors", category: "Higiene", icon: "🪒" },
+  { name: "Shampoo", category: "Higiene", icon: "🧴" },
+  { name: "Tissues", category: "Higiene", icon: "🧻" },
+  { name: "Toothbrush", category: "Higiene", icon: "🪥" },
+  { name: "Toothpaste", category: "Higiene", icon: "🪥" },
+];
+
+const ALL_BUILT_IN_CATALOG: CatalogEntry[] = [...SPANISH_CATALOG, ...ENGLISH_CATALOG];
+
 export function loadCustomCatalog(): CatalogEntry[] {
   try {
     const raw = localStorage.getItem(CUSTOM_CATALOG_KEY);
@@ -245,7 +389,7 @@ export function rememberCustomProduct(item: {
 }): void {
   const norm = normalizeText(item.name);
   if (!norm) return;
-  if (SPANISH_CATALOG.some((c) => normalizeText(c.name) === norm)) {
+  if (ALL_BUILT_IN_CATALOG.some((c) => normalizeText(c.name) === norm)) {
     return;
   }
   const existing = loadCustomCatalog();
@@ -274,14 +418,13 @@ export interface PredictiveResult {
 }
 
 /**
- * Búsqueda predictiva a partir de la 2ª letra (query.trim().length >= 2).
- * Prioriza coincidencias al inicio de palabra, combina catálogo + historial propio
- * y marca si el producto ya está pendiente en la lista.
+ * Búsqueda predictiva bilingüe a partir de la 2ª letra (query.trim().length >= 2).
  */
 export function searchPredictiveProducts(
   rawQuery: string,
   listItems: ShoppingItem[],
-  maxResults = 7
+  maxResults = 7,
+  lang: "es" | "en" = "es"
 ): PredictiveResult {
   const clean = rawQuery.trim();
   const normQuery = normalizeText(clean);
@@ -293,7 +436,7 @@ export function searchPredictiveProducts(
     listItems.filter((i) => !i.is_purchased).map((i) => normalizeText(i.name))
   );
 
-  // Combinar: productos de la lista actual + historial custom + catálogo español (sin duplicados)
+  const activeCatalog = lang === "en" ? ENGLISH_CATALOG : SPANISH_CATALOG;
   const mergedMap = new Map<string, CatalogEntry>();
 
   for (const it of listItems) {
@@ -303,7 +446,7 @@ export function searchPredictiveProducts(
         name: it.name,
         category: it.category,
         icon: it.icon,
-        isCustom: !SPANISH_CATALOG.some((c) => normalizeText(c.name) === k),
+        isCustom: !ALL_BUILT_IN_CATALOG.some((c) => normalizeText(c.name) === k),
         alreadyPending: pendingSet.has(k),
       });
     }
@@ -320,7 +463,7 @@ export function searchPredictiveProducts(
     }
   }
 
-  for (const entry of SPANISH_CATALOG) {
+  for (const entry of activeCatalog) {
     const k = normalizeText(entry.name);
     if (!mergedMap.has(k)) {
       mergedMap.set(k, {
@@ -348,7 +491,7 @@ export function searchPredictiveProducts(
 
   scored.sort((a, b) => {
     if (a.score !== b.score) return a.score - b.score;
-    return a.entry.name.localeCompare(b.entry.name, "es");
+    return a.entry.name.localeCompare(b.entry.name, lang);
   });
 
   return {
@@ -362,7 +505,7 @@ export function classifyLocalFallback(rawText: string): {
   icon: string;
 } {
   const norm = normalizeText(rawText);
-  for (const entry of SPANISH_CATALOG) {
+  for (const entry of ALL_BUILT_IN_CATALOG) {
     const key = normalizeText(entry.name);
     if (norm === key || norm.includes(key)) {
       return { category: entry.category, icon: entry.icon };

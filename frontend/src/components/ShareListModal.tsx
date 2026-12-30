@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, RefreshCw, Share2, UserMinus, Users, X } from "lucide-react";
 import { api, getServerUrl } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
 import type { ListShareInfo } from "../types";
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 export function ShareListModal({ listId, onChanged, onClose }: Props) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [info, setInfo] = useState<ListShareInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
       const data = await api.getShareInfo(listId);
       setInfo(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar la lista compartida");
+      setError(err instanceof Error ? err.message : "Error");
     } finally {
       setLoading(false);
     }
@@ -42,7 +44,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
       const inv = await api.createInvite(listId);
       setInfo((prev) => (prev ? { ...prev, active_invite: inv } : prev));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo generar el código");
+      setError(err instanceof Error ? err.message : "Error");
     } finally {
       setBusy(false);
     }
@@ -65,11 +67,11 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
 
   async function handleNativeShare(code: string, listName: string) {
     const url = buildShareLink(code);
-    const shareText = `Únete a mi lista «${listName}» en Lixta con el código ${code}: ${url}`;
+    const shareText = t.shareInviteText(listName, code, url);
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Lista ${listName} · Lixta`,
+          title: t.shareSheetTitle(listName),
           text: shareText,
           url,
         });
@@ -83,9 +85,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
 
   async function handleRemoveMember(userId: string, name: string) {
     const isSelf = userId === user?.id;
-    const msg = isSelf
-      ? "¿Salir de esta lista compartida?"
-      : `¿Quitar a ${name} de esta lista?`;
+    const msg = isSelf ? t.confirmLeaveShared : t.confirmRemoveMember(name);
     if (!window.confirm(msg)) return;
 
     setBusy(true);
@@ -98,7 +98,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
         await loadInfo();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo quitar el miembro");
+      setError(err instanceof Error ? err.message : t.errRemoveMember);
     } finally {
       setBusy(false);
     }
@@ -116,7 +116,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-400" />
-            Compartir {info?.list_name || "lista"}
+            {t.shareTitle(info?.list_name || "")}
           </h2>
           <button
             type="button"
@@ -134,12 +134,12 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
         )}
 
         {loading ? (
-          <p className="text-sm text-slate-400 py-6 text-center">Cargando miembros...</p>
+          <p className="text-sm text-slate-400 py-6 text-center">{t.loadingMembers}</p>
         ) : info ? (
           <>
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Miembros ({info.members.length})
+                {t.membersCount(info.members.length)}
               </p>
               <div className="space-y-1.5">
                 {info.members.map((m) => {
@@ -158,10 +158,10 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-white truncate">
                             {m.display_name}
-                            {m.user_id === user?.id ? " (tú)" : ""}
+                            {m.user_id === user?.id ? t.youSuffix : ""}
                           </p>
                           <p className="text-[11px] text-slate-400 truncate">
-                            @{m.username} · {m.role === "owner" ? "Propietario" : "Miembro"}
+                            @{m.username} · {m.role === "owner" ? t.roleOwner : t.roleMember}
                           </p>
                         </div>
                       </div>
@@ -170,7 +170,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
                           type="button"
                           disabled={busy}
                           onClick={() => handleRemoveMember(m.user_id, m.display_name)}
-                          title={m.user_id === user?.id ? "Salir de la lista" : "Quitar"}
+                          title={m.user_id === user?.id ? t.leaveListTitle : t.removeTitle}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 cursor-pointer"
                         >
                           <UserMinus className="w-4 h-4" />
@@ -185,7 +185,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-slate-300">
-                  Invitar a un familiar
+                  {t.inviteFamilyTitle}
                 </p>
                 <button
                   type="button"
@@ -194,7 +194,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
                   className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
-                  {info.active_invite ? "Nuevo código" : "Generar código"}
+                  {info.active_invite ? t.newCodeBtn : t.generateCodeBtn}
                 </button>
               </div>
 
@@ -212,12 +212,12 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
                       {copied ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          Copiado
+                          {t.copiedBtn}
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          Copiar
+                          {t.copyBtn}
                         </>
                       )}
                     </button>
@@ -231,11 +231,10 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 text-sm cursor-pointer"
                   >
                     <Share2 className="w-4 h-4" />
-                    Enviar invitación (WhatsApp / Enlace)
+                    {t.sendInviteBtn}
                   </button>
                   <p className="text-[11px] text-slate-500 text-center">
-                    Válido durante 7 días. La otra persona solo tiene que pulsar «Unirme» e
-                    introducir el código.
+                    {t.inviteValidityHint}
                   </p>
                 </>
               ) : (
@@ -245,7 +244,7 @@ export function ShareListModal({ listId, onChanged, onClose }: Props) {
                   onClick={handleGenerateInvite}
                   className="w-full rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold py-2.5 text-sm cursor-pointer"
                 >
-                  Generar código de invitación
+                  {t.generateInviteFullBtn}
                 </button>
               )}
             </div>

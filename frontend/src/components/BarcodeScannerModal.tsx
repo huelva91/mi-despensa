@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Camera, Plus, ScanBarcode, Search, X } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
 import { api } from "../api";
+import { useI18n } from "../context/I18nContext";
 import type { BarcodeLookup } from "../types";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 const SCANNER_ELEMENT_ID = "lixta-barcode-reader";
 
 export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
+  const { t, translateCategory } = useI18n();
   const [manualCode, setManualCode] = useState("");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -51,7 +53,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
       setEditSpec(data.specification);
     } catch (err) {
       setCameraError(
-        err instanceof Error ? err.message : "No se pudo consultar el código de barras"
+        err instanceof Error ? err.message : t.barcodeErrLookup
       );
     } finally {
       setSearching(false);
@@ -80,9 +82,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
       )
       .catch(() => {
         if (active) {
-          setCameraError(
-            "No se pudo abrir la cámara (revisa permisos o escribe el código manualmente abajo)."
-          );
+          setCameraError(t.cameraError);
         }
       });
 
@@ -90,7 +90,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
       active = false;
       stopCamera();
     };
-  }, []);
+  }, [t.cameraError]);
 
   async function handleAddToList(e: React.FormEvent) {
     e.preventDefault();
@@ -122,7 +122,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <ScanBarcode className="w-5 h-5 text-emerald-400" />
-            Escanear código de barras
+            {t.barcodeModalTitle}
           </h2>
           <button
             type="button"
@@ -158,7 +158,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
             inputMode="numeric"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="O escribe el código EAN (ej. 8480000105301)"
+            placeholder={t.barcodeInputPlaceholder}
             className="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
           />
           <button
@@ -167,13 +167,13 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
             className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-emerald-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
-            Buscar
+            {t.searchBtn}
           </button>
         </form>
 
         {searching && (
           <p className="text-xs text-slate-400 text-center py-2">
-            Buscando producto en Open Food Facts...
+            {t.searchingBarcode}
           </p>
         )}
 
@@ -197,7 +197,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
                 )}
                 <div className="min-w-0">
                   <p className="text-xs text-emerald-400 font-semibold">
-                    Producto encontrado ({result.category})
+                    {t.productFound(translateCategory(result.category))}
                   </p>
                   <p className="text-xs text-slate-400 truncate">
                     EAN {result.barcode}
@@ -206,7 +206,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
               </div>
             ) : (
               <p className="text-xs text-amber-300">
-                No está en Open Food Facts (EAN {result.barcode}). Escribe el nombre para añadirlo:
+                {t.productNotFound(result.barcode)}
               </p>
             )}
 
@@ -215,14 +215,14 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
               required
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              placeholder="Nombre del producto"
+              placeholder={t.productNamePlaceholder}
               className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
             />
             <input
               type="text"
               value={editSpec}
               onChange={(e) => setEditSpec(e.target.value)}
-              placeholder="Cantidad / marca (opcional)"
+              placeholder={t.productSpecPlaceholder}
               className="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
             />
             <button
@@ -231,7 +231,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
               className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2.5 text-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              {adding ? "Añadiendo..." : "Añadir a mi lista"}
+              {adding ? t.addingBtn : t.addToMyListBtn}
             </button>
           </form>
         )}

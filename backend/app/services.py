@@ -22,7 +22,7 @@ from app.models import (
 from app.realtime import realtime_manager
 
 _TARGET_LIST_SUFFIX_RE = re.compile(
-    r"^(?P<items>.+?)\s+(?:a|en)\s+(?:(?:la|mi)\s+lista(?:\s+de)?\s+)?(?P<list_name>[\wáéíóúüñÁÉÍÓÚÜÑ ]{2,40})$",
+    r"^(?P<items>.+?)\s+(?:(?:a|en)\s+(?:(?:la|mi)\s+lista(?:\s+de)?\s+)?(?P<es_list>[\wáéíóúüñÁÉÍÓÚÜÑ ]{2,40})|(?:to|on|in)\s+(?:the\s+|my\s+)?(?:list\s+)?(?P<en_list>[\wáéíóúüñÁÉÍÓÚÜÑ ]{2,40}?)(?:\s+list)?)$",
     re.IGNORECASE,
 )
 
@@ -211,7 +211,8 @@ async def extract_target_list_from_utterance(
 
     m = _TARGET_LIST_SUFFIX_RE.match(raw_text.strip())
     if m:
-        candidate = normalize_text(m.group("list_name"))
+        raw_list = (m.group("es_list") or m.group("en_list") or "").strip()
+        candidate = normalize_text(raw_list)
         if candidate in by_norm:
             return by_norm[candidate], m.group("items").strip()
 

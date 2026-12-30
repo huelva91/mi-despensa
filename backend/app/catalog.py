@@ -1,5 +1,6 @@
-"""Catálogo español de categorías de supermercado e iconos para Mi Despensa."""
+"""Catálogo bilingüe (ES/EN) de categorías de supermercado e iconos para Lixta."""
 
+import re
 from typing import Dict, List, Tuple
 import unicodedata
 
@@ -10,7 +11,7 @@ def normalize_text(text: str) -> str:
     return "".join(ch for ch in norm if not unicodedata.combining(ch))
 
 
-# Orden lógico de pasillos del supermercado
+# Orden lógico de pasillos del supermercado (claves canónicas localizadas en UI)
 CATEGORY_ORDER: List[str] = [
     "Frutas y Verduras",
     "Panadería",
@@ -37,9 +38,9 @@ CATEGORY_DEFAULT_ICONS: Dict[str, str] = {
     "Otros": "🛍️",
 }
 
-# Mapa de palabras clave normalizadas -> (categoría, icono)
+# Mapa de palabras clave normalizadas (ES + EN) -> (categoría canónica, icono)
 _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
-    # Frutas y verduras
+    # Frutas y verduras (ES)
     "manzana": ("Frutas y Verduras", "🍎"),
     "platano": ("Frutas y Verduras", "🍌"),
     "banana": ("Frutas y Verduras", "🍌"),
@@ -74,7 +75,44 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "ensalada": ("Frutas y Verduras", "🥗"),
     "fruta": ("Frutas y Verduras", "🍎"),
     "verdura": ("Frutas y Verduras", "🥦"),
-    # Panadería
+    # Produce (EN)
+    "apple": ("Frutas y Verduras", "🍎"),
+    "orange": ("Frutas y Verduras", "🍊"),
+    "lemon": ("Frutas y Verduras", "🍋"),
+    "lime": ("Frutas y Verduras", "🍋"),
+    "strawberr": ("Frutas y Verduras", "🍓"),
+    "blueberr": ("Frutas y Verduras", "🫐"),
+    "raspberr": ("Frutas y Verduras", "🍓"),
+    "grape": ("Frutas y Verduras", "🍇"),
+    "watermelon": ("Frutas y Verduras", "🍉"),
+    "pear": ("Frutas y Verduras", "🍐"),
+    "peach": ("Frutas y Verduras", "🍑"),
+    "cherr": ("Frutas y Verduras", "🍒"),
+    "pineapple": ("Frutas y Verduras", "🍍"),
+    "avocado": ("Frutas y Verduras", "🥑"),
+    "tomato": ("Frutas y Verduras", "🍅"),
+    "potato": ("Frutas y Verduras", "🥔"),
+    "carrot": ("Frutas y Verduras", "🥕"),
+    "onion": ("Frutas y Verduras", "🧅"),
+    "garlic": ("Frutas y Verduras", "🧄"),
+    "lettuce": ("Frutas y Verduras", "🥬"),
+    "spinach": ("Frutas y Verduras", "🥬"),
+    "broccoli": ("Frutas y Verduras", "🥦"),
+    "cucumber": ("Frutas y Verduras", "🥒"),
+    "bell pepper": ("Frutas y Verduras", "🫑"),
+    "pepper": ("Frutas y Verduras", "🫑"),
+    "zucchini": ("Frutas y Verduras", "🥒"),
+    "courgette": ("Frutas y Verduras", "🥒"),
+    "eggplant": ("Frutas y Verduras", "🍆"),
+    "aubergine": ("Frutas y Verduras", "🍆"),
+    "mushroom": ("Frutas y Verduras", "🍄"),
+    "salad": ("Frutas y Verduras", "🥗"),
+    "fruit": ("Frutas y Verduras", "🍎"),
+    "vegetable": ("Frutas y Verduras", "🥦"),
+    "veggie": ("Frutas y Verduras", "🥦"),
+    "celery": ("Frutas y Verduras", "🥬"),
+    "corn": ("Frutas y Verduras", "🌽"),
+    # Panadería (ES + EN)
     "pan": ("Panadería", "🥖"),
     "barra": ("Panadería", "🥖"),
     "baguette": ("Panadería", "🥖"),
@@ -85,7 +123,17 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "tostada": ("Panadería", "🍞"),
     "bolleria": ("Panadería", "🥐"),
     "tortilla de trigo": ("Panadería", "🫓"),
-    # Lácteos y huevos
+    "bread": ("Panadería", "🥖"),
+    "bagel": ("Panadería", "🥯"),
+    "muffin": ("Panadería", "🧁"),
+    "cookie": ("Panadería", "🍪"),
+    "biscuit": ("Panadería", "🍪"),
+    "cake": ("Panadería", "🍰"),
+    "toast": ("Panadería", "🍞"),
+    "bun": ("Panadería", "🍔"),
+    "tortilla": ("Panadería", "🫓"),
+    "pastry": ("Panadería", "🥐"),
+    # Lácteos y huevos (ES + EN)
     "leche": ("Lácteos y Huevos", "🥛"),
     "huevo": ("Lácteos y Huevos", "🥚"),
     "queso": ("Lácteos y Huevos", "🧀"),
@@ -96,7 +144,18 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "kefir": ("Lácteos y Huevos", "🥛"),
     "flan": ("Lácteos y Huevos", "🍮"),
     "natilla": ("Lácteos y Huevos", "🍮"),
-    # Carnes y pescados
+    "milk": ("Lácteos y Huevos", "🥛"),
+    "egg": ("Lácteos y Huevos", "🥚"),
+    "cheese": ("Lácteos y Huevos", "🧀"),
+    "yogurt": ("Lácteos y Huevos", "🥣"),
+    "yoghurt": ("Lácteos y Huevos", "🥣"),
+    "butter": ("Lácteos y Huevos", "🧈"),
+    "margarine": ("Lácteos y Huevos", "🧈"),
+    "cream": ("Lácteos y Huevos", "🥛"),
+    "mozzarella": ("Lácteos y Huevos", "🧀"),
+    "cheddar": ("Lácteos y Huevos", "🧀"),
+    "parmesan": ("Lácteos y Huevos", "🧀"),
+    # Carnes y pescados (ES + EN)
     "pollo": ("Carnes y Pescados", "🍗"),
     "pavo": ("Carnes y Pescados", "🍗"),
     "ternera": ("Carnes y Pescados", "🥩"),
@@ -118,7 +177,21 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "gamba": ("Carnes y Pescados", "🦐"),
     "langostino": ("Carnes y Pescados", "🦐"),
     "mejillon": ("Carnes y Pescados", "🦪"),
-    # Despensa
+    "chicken": ("Carnes y Pescados", "🍗"),
+    "turkey": ("Carnes y Pescados", "🍗"),
+    "beef": ("Carnes y Pescados", "🥩"),
+    "steak": ("Carnes y Pescados", "🥩"),
+    "pork": ("Carnes y Pescados", "🥩"),
+    "meat": ("Carnes y Pescados", "🥩"),
+    "burger": ("Carnes y Pescados", "🍔"),
+    "sausage": ("Carnes y Pescados", "🌭"),
+    "ham": ("Carnes y Pescados", "🥓"),
+    "fish": ("Carnes y Pescados", "🐟"),
+    "tuna": ("Carnes y Pescados", "🐟"),
+    "cod": ("Carnes y Pescados", "🐟"),
+    "shrimp": ("Carnes y Pescados", "🦐"),
+    "prawn": ("Carnes y Pescados", "🦐"),
+    # Despensa (ES + EN)
     "arroz": ("Despensa", "🍚"),
     "pasta": ("Despensa", "🍝"),
     "macarron": ("Despensa", "🍝"),
@@ -151,9 +224,42 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "almendra": ("Despensa", "🥜"),
     "patatas fritas": ("Despensa", "🍟"),
     "infusion": ("Despensa", "🫖"),
-    "te ": ("Despensa", "🫖"),
+    "te": ("Despensa", "🫖"),
     "levadura": ("Despensa", "🧁"),
-    # Bebidas
+    "rice": ("Despensa", "🍚"),
+    "spaghetti": ("Despensa", "🍝"),
+    "noodle": ("Despensa", "🍜"),
+    "olive oil": ("Despensa", "🫒"),
+    "oil": ("Despensa", "🫒"),
+    "vinegar": ("Despensa", "🍾"),
+    "salt": ("Despensa", "🧂"),
+    "sugar": ("Despensa", "🍬"),
+    "flour": ("Despensa", "🌾"),
+    "lentil": ("Despensa", "🫘"),
+    "chickpea": ("Despensa", "🫘"),
+    "bean": ("Despensa", "🫘"),
+    "tomato sauce": ("Despensa", "🥫"),
+    "sauce": ("Despensa", "🥫"),
+    "mayo": ("Despensa", "🥫"),
+    "mayonnaise": ("Despensa", "🥫"),
+    "mustard": ("Despensa", "🥫"),
+    "olive": ("Despensa", "🫒"),
+    "coffee": ("Despensa", "☕"),
+    "cocoa": ("Despensa", "🍫"),
+    "oat": ("Despensa", "🥣"),
+    "honey": ("Despensa", "🍯"),
+    "jam": ("Despensa", "🍓"),
+    "peanut butter": ("Despensa", "🥜"),
+    "nut": ("Despensa", "🥜"),
+    "almond": ("Despensa", "🥜"),
+    "walnut": ("Despensa", "🥜"),
+    "chips": ("Despensa", "🍟"),
+    "crisps": ("Despensa", "🍟"),
+    "tea": ("Despensa", "🫖"),
+    "yeast": ("Despensa", "🧁"),
+    "soup": ("Despensa", "🥫"),
+    "cracker": ("Despensa", "🍪"),
+    # Bebidas (ES + EN)
     "agua": ("Bebidas", "💧"),
     "zumo": ("Bebidas", "🧃"),
     "cerveza": ("Bebidas", "🍺"),
@@ -164,14 +270,25 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "tonica": ("Bebidas", "🥤"),
     "horchata": ("Bebidas", "🥛"),
     "bebida": ("Bebidas", "🥤"),
-    # Congelados
+    "water": ("Bebidas", "💧"),
+    "juice": ("Bebidas", "🧃"),
+    "beer": ("Bebidas", "🍺"),
+    "wine": ("Bebidas", "🍷"),
+    "soda": ("Bebidas", "🥤"),
+    "sparkling": ("Bebidas", "💧"),
+    "drink": ("Bebidas", "🥤"),
+    # Congelados (ES + EN)
     "helado": ("Congelados", "🍨"),
     "hielo": ("Congelados", "🧊"),
     "pizza": ("Congelados", "🍕"),
     "croqueta": ("Congelados", "🥟"),
     "congelad": ("Congelados", "🧊"),
     "guisante": ("Congelados", "🫛"),
-    # Limpieza y hogar
+    "ice cream": ("Congelados", "🍨"),
+    "ice": ("Congelados", "🧊"),
+    "frozen": ("Congelados", "🧊"),
+    "pea": ("Congelados", "🫛"),
+    # Limpieza y hogar (ES + EN)
     "detergente": ("Limpieza y Hogar", "🧺"),
     "suavizante": ("Limpieza y Hogar", "🧺"),
     "lejia": ("Limpieza y Hogar", "🧴"),
@@ -188,7 +305,22 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "aluminio": ("Limpieza y Hogar", "📦"),
     "film": ("Limpieza y Hogar", "📦"),
     "pila": ("Limpieza y Hogar", "🔋"),
-    # Higiene
+    "detergent": ("Limpieza y Hogar", "🧺"),
+    "laundry": ("Limpieza y Hogar", "🧺"),
+    "bleach": ("Limpieza y Hogar", "🧴"),
+    "dish soap": ("Limpieza y Hogar", "🍽️"),
+    "dishwasher": ("Limpieza y Hogar", "🍽️"),
+    "sponge": ("Limpieza y Hogar", "🧽"),
+    "toilet paper": ("Limpieza y Hogar", "🧻"),
+    "paper towel": ("Limpieza y Hogar", "🧻"),
+    "kitchen roll": ("Limpieza y Hogar", "🧻"),
+    "napkin": ("Limpieza y Hogar", "🧻"),
+    "trash bag": ("Limpieza y Hogar", "🗑️"),
+    "garbage bag": ("Limpieza y Hogar", "🗑️"),
+    "bin bag": ("Limpieza y Hogar", "🗑️"),
+    "foil": ("Limpieza y Hogar", "📦"),
+    "batter": ("Limpieza y Hogar", "🔋"),
+    # Higiene (ES + EN)
     "champu": ("Higiene", "🧴"),
     "gel": ("Higiene", "🧼"),
     "jabon": ("Higiene", "🧼"),
@@ -203,14 +335,35 @@ _KEYWORD_CATALOG: Dict[str, Tuple[str, str]] = {
     "tampon": ("Higiene", "🩹"),
     "cuchilla": ("Higiene", "🪒"),
     "colonia": ("Higiene", "🧴"),
+    "shampoo": ("Higiene", "🧴"),
+    "conditioner": ("Higiene", "🧴"),
+    "soap": ("Higiene", "🧼"),
+    "body wash": ("Higiene", "🧼"),
+    "toothpaste": ("Higiene", "🪥"),
+    "toothbrush": ("Higiene", "🪥"),
+    "deodorant": ("Higiene", "🧴"),
+    "lotion": ("Higiene", "🧴"),
+    "diaper": ("Higiene", "👶"),
+    "nappie": ("Higiene", "👶"),
+    "wipe": ("Higiene", "🧻"),
+    "razor": ("Higiene", "🪒"),
+    "tissue": ("Higiene", "🧻"),
 }
+
+_SORTED_KEYWORDS = sorted(_KEYWORD_CATALOG.keys(), key=len, reverse=True)
 
 
 def classify_item(name: str) -> Tuple[str, str]:
-    """Devuelve `(categoría, icono)` sugeridos para un producto en español."""
+    """Devuelve `(categoría, icono)` sugeridos para un producto en español o inglés."""
     norm = normalize_text(name)
-    # Comprobación más larga primero para frases como "tomate frito" o "papel higienico"
-    for keyword in sorted(_KEYWORD_CATALOG.keys(), key=len, reverse=True):
-        if keyword in norm:
-            return _KEYWORD_CATALOG[keyword]
+    for keyword in _SORTED_KEYWORDS:
+        if " " in keyword:
+            if keyword in norm:
+                return _KEYWORD_CATALOG[keyword]
+        elif len(keyword) <= 3:
+            if re.search(rf"\b{re.escape(keyword)}s?\b", norm):
+                return _KEYWORD_CATALOG[keyword]
+        else:
+            if re.search(rf"\b{re.escape(keyword)}", norm):
+                return _KEYWORD_CATALOG[keyword]
     return ("Otros", CATEGORY_DEFAULT_ICONS["Otros"])

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Plus, Trash2, UserPlus, Users, X } from "lucide-react";
+import { useI18n } from "../context/I18nContext";
 import type { ShoppingList } from "../types";
 
 interface Props {
@@ -23,6 +24,7 @@ export function ListSelector({
   onShare,
   onJoin,
 }: Props) {
+  const { t } = useI18n();
   const [panel, setPanel] = useState<"none" | "create" | "join">("none");
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("🛒");
@@ -70,7 +72,7 @@ export function ListSelector({
                 <span>{lst.name}</span>
                 {lst.member_count > 1 && (
                   <span
-                    title={`Compartida (${lst.member_count} personas)`}
+                    title={t.sharedTooltip(lst.member_count)}
                     className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${
                       active ? "text-slate-950/75" : "text-slate-400"
                     }`}
@@ -96,7 +98,7 @@ export function ListSelector({
                 <>
                   <button
                     type="button"
-                    title="Compartir lista en familia"
+                    title={t.shareListTitle}
                     onClick={() => onShare(lst.id)}
                     className="ml-1 p-1.5 rounded-xl text-slate-400 hover:text-emerald-300 hover:bg-slate-900 cursor-pointer"
                   >
@@ -105,12 +107,12 @@ export function ListSelector({
                   {lists.length > 1 && (
                     <button
                       type="button"
-                      title={lst.role === "owner" ? "Eliminar lista" : "Salir de la lista"}
+                      title={lst.role === "owner" ? t.deleteListTitle : t.leaveListTitle}
                       onClick={() => {
                         const msg =
                           lst.role === "owner"
-                            ? `¿Eliminar la lista "${lst.name}"?`
-                            : `¿Salir de la lista compartida "${lst.name}"?`;
+                            ? t.confirmDeleteList(lst.name)
+                            : t.confirmLeaveList(lst.name);
                         if (window.confirm(msg)) {
                           onDelete(lst.id);
                         }
@@ -132,7 +134,7 @@ export function ListSelector({
           className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-2xl text-sm text-slate-400 hover:text-emerald-300 bg-slate-900/60 border border-dashed border-slate-700 hover:border-emerald-500/50 transition cursor-pointer"
         >
           {panel === "create" ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          <span>Nueva</span>
+          <span>{t.newListBtn}</span>
         </button>
 
         <button
@@ -141,7 +143,7 @@ export function ListSelector({
           className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-2xl text-sm text-slate-400 hover:text-emerald-300 bg-slate-900/60 border border-dashed border-slate-700 hover:border-emerald-500/50 transition cursor-pointer"
         >
           {panel === "join" ? <X className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-          <span>Unirme</span>
+          <span>{t.joinListBtn}</span>
         </button>
       </div>
 
@@ -170,14 +172,14 @@ export function ListSelector({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Farmacia, Mercadona..."
+            placeholder={t.newListPlaceholder}
             className="flex-1 min-w-[160px] rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500"
           />
           <button
             type="submit"
             className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer"
           >
-            Crear
+            {t.createBtn}
           </button>
         </form>
       )}
@@ -191,7 +193,7 @@ export function ListSelector({
             type="text"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            placeholder="Código de invitación (ej. A7K3-9M2P)"
+            placeholder={t.joinCodePlaceholder}
             className="flex-1 min-w-[180px] rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-sm font-mono uppercase tracking-wider text-white focus:outline-none focus:border-emerald-500"
           />
           <button
@@ -199,7 +201,7 @@ export function ListSelector({
             disabled={joinBusy || !joinCode.trim()}
             className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm cursor-pointer"
           >
-            {joinBusy ? "Uniendo..." : "Unirme"}
+            {joinBusy ? t.joiningBtn : t.joinListBtn}
           </button>
         </form>
       )}

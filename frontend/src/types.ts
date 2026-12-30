@@ -26,7 +26,30 @@ export interface ShoppingList {
   color: string;
   is_default: boolean;
   pending_count: number;
+  member_count: number;
+  role: string;
   created_at: string;
+}
+
+export interface ListMember {
+  user_id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: string;
+}
+
+export interface ListInvite {
+  code: string;
+  expires_at: string;
+}
+
+export interface ListShareInfo {
+  list_id: string;
+  list_name: string;
+  my_role: string;
+  members: ListMember[];
+  active_invite: ListInvite | null;
 }
 
 export interface ShoppingItem {
@@ -37,6 +60,7 @@ export interface ShoppingItem {
   category: string;
   icon: string;
   is_purchased: boolean;
+  is_urgent: boolean;
   created_at: string;
   updated_at: string;
 }

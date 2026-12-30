@@ -67,7 +67,34 @@ class ShoppingListOut(BaseModel):
     color: str
     is_default: bool
     pending_count: int = 0
+    member_count: int = 1
+    role: str = "owner"
     created_at: datetime
+
+
+class ListMemberOut(BaseModel):
+    user_id: str
+    username: str
+    display_name: str
+    avatar_url: Optional[str] = None
+    role: str
+
+
+class ListInviteOut(BaseModel):
+    code: str
+    expires_at: datetime
+
+
+class ListShareInfoOut(BaseModel):
+    list_id: str
+    list_name: str
+    my_role: str
+    members: List[ListMemberOut]
+    active_invite: Optional[ListInviteOut] = None
+
+
+class JoinListRequest(BaseModel):
+    code: str = Field(min_length=4, max_length=32)
 
 
 class ShoppingItemCreate(BaseModel):
@@ -75,6 +102,7 @@ class ShoppingItemCreate(BaseModel):
     specification: str = Field(default="", max_length=160)
     category: Optional[str] = Field(default=None, max_length=60)
     icon: Optional[str] = Field(default=None, max_length=16)
+    is_urgent: bool = False
 
 
 class SmartAddRequest(BaseModel):
@@ -89,6 +117,7 @@ class ShoppingItemUpdate(BaseModel):
     category: Optional[str] = Field(default=None, max_length=60)
     icon: Optional[str] = Field(default=None, max_length=16)
     is_purchased: Optional[bool] = None
+    is_urgent: Optional[bool] = None
 
 
 class ShoppingItemOut(BaseModel):
@@ -101,6 +130,7 @@ class ShoppingItemOut(BaseModel):
     category: str
     icon: str
     is_purchased: bool
+    is_urgent: bool = False
     created_at: datetime
     updated_at: datetime
 

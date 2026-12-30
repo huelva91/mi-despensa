@@ -1,6 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 import type {
   AuthConfig,
+  ListInvite,
+  ListShareInfo,
   ShoppingItem,
   ShoppingList,
   TokenResponse,
@@ -53,8 +55,22 @@ export function getServerUrl(): string {
   if (isNativeApp()) {
     return DEFAULT_NATIVE_API_URL;
   }
-  // En navegador web usa el mismo origen
   return "";
+}
+
+export function getWebSocketUrl(): string | null {
+  const token = getSavedToken();
+  if (!token) return null;
+
+  const base = getServerUrl();
+  let wsBase: string;
+  if (base) {
+    wsBase = base.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:");
+  } else {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    wsBase = `${proto}//${window.location.host}`;
+  }
+  return `${wsBase}/api/ws?token=${encodeURIComponent(token)}`;
 }
 
 export function saveServerUrl(url: string): void {
@@ -79,7 +95,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (isNativeApp() && !baseUrl) {
     throw new ApiError(
       0,
-      "Configura primero la URL del servidor (ej. http://192.168.1.128:8081)."
+      "Configura primero la URL del servidor (ej. https://pihole.tail07848c.ts.net)."
     );
   }
 
@@ -113,12 +129,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiError(
         0,
-        `Tiempo de espera agotado conectando con ${baseUrl || "el servidor"}. Comprueba que estás en el mismo Wi-Fi.`
+        `Tiempo de espera agotado conectando con ${baseUrl || "el servidor"}.`
       );
     }
     throw new ApiError(
       0,
-      `No se pudo conectar con ${baseUrl || "el servidor"}. Revisa el Wi-Fi y la URL del servidor.`
+      `Sin conexión con ${baseUrl || "el servidor"}.`
     );
   } finally {
     window.clearTimeout(timeoutId);
@@ -147,7 +163,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new ApiError(response.status, detail);
   }
 
-  // Evita que un fallback HTML (ej. index.html de Capacitor localhost) pase como respuesta JSON válida
   if (
     typeof data !== "object" ||
     data === null ||
@@ -155,7 +170,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   ) {
     throw new ApiError(
       502,
-      `Respuesta inesperada de ${baseUrl || "localhost"} (no es JSON). Revisa la URL del servidor en "Servidor".`
+      `Respuesta inesperada de ${baseUrl || "localhost"} (no es JSON).`
     );
   }
 
@@ -223,6 +238,23 @@ export const api = {
   deleteList: (listId: string) =>
     request<void>(`/api/lists/${listId}`, { method: "DELETE" }),
 
+  getShareInfo: (listId: string) =>
+    request<ListShareInfo>(`/api/lists/${listId}/share`),
+
+  createInvite: (listId: string) =>
+    request<ListInvite>(`/api/lists/${listId}/invite`, { method: "POST" }),
+
+  joinList: (code: string) =>
+    request<ShoppingList>("/api/lists/join", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
+  removeMember: (listId: string, userId: string) =>
+    request<void>(`/api/lists/${listId}/members/${userId}`, {
+      method: "DELETE",
+    }),
+
   getItems: (listId: string) =>
     request<ShoppingItem[]>(`/api/lists/${listId}/items`),
 
@@ -236,7 +268,10 @@ export const api = {
     listId: string,
     itemId: string,
     patch: Partial<
-      Pick<ShoppingItem, "name" | "specification" | "category" | "icon" | "is_purchased">
+      Pick<
+        ShoppingItem,
+        "name" | "specification" | "category" | "icon" | "is_purchased" | "is_urgent"
+      >
     >
   ) =>
     request<ShoppingItem>(`/api/lists/${listId}/items/${itemId}`, {

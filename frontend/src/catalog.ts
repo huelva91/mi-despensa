@@ -356,3 +356,17 @@ export function searchPredictiveProducts(
     hasExactMatch,
   };
 }
+
+export function classifyLocalFallback(rawText: string): {
+  category: string;
+  icon: string;
+} {
+  const norm = normalizeText(rawText);
+  for (const entry of SPANISH_CATALOG) {
+    const key = normalizeText(entry.name);
+    if (norm === key || norm.includes(key)) {
+      return { category: entry.category, icon: entry.icon };
+    }
+  }
+  return { category: "Otros", icon: "🛍️" };
+}

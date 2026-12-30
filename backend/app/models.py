@@ -1,4 +1,4 @@
-"""Modelos ORM de Mi Despensa (escalables a multiusuario, listas compartidas y OAuth Alexa)."""
+"""Modelos ORM de Mi Despensa (multiusuario, listas compartidas, urgentes y OAuth Alexa)."""
 
 from datetime import datetime, timezone
 import uuid
@@ -58,13 +58,16 @@ class ShoppingList(Base):
     members: Mapped[list["ListMember"]] = relationship(
         back_populates="shopping_list", cascade="all, delete-orphan"
     )
+    invites: Mapped[list["ListInvite"]] = relationship(
+        back_populates="shopping_list", cascade="all, delete-orphan"
+    )
     items: Mapped[list["ShoppingItem"]] = relationship(
         back_populates="shopping_list", cascade="all, delete-orphan"
     )
 
 
 class ListMember(Base):
-    """Tabla puente para listas compartidas (preparada para familias / plan Pro)."""
+    """Miembros con acceso compartido a una lista de la compra."""
 
     __tablename__ = "list_members"
     __table_args__ = (
@@ -85,6 +88,24 @@ class ListMember(Base):
     user: Mapped["User"] = relationship(back_populates="memberships")
 
 
+class ListInvite(Base):
+    """Códigos de invitación temporales para compartir listas en familia."""
+
+    __tablename__ = "list_invites"
+
+    code: Mapped[str] = mapped_column(String(24), primary_key=True)
+    list_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("shopping_lists.id", ondelete="CASCADE"), index=True
+    )
+    created_by_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    shopping_list: Mapped["ShoppingList"] = relationship(back_populates="invites")
+
+
 class ShoppingItem(Base):
     __tablename__ = "shopping_items"
     __table_args__ = (
@@ -101,6 +122,7 @@ class ShoppingItem(Base):
     category: Mapped[str] = mapped_column(String(60), default="Otros")
     icon: Mapped[str] = mapped_column(String(16), default="🛍️")
     is_purchased: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     added_by_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

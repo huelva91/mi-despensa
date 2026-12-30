@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, Users, X } from "lucide-react";
 import type { ShoppingList } from "../types";
 
 interface Props {
@@ -8,6 +8,8 @@ interface Props {
   onSelect: (id: string) => void;
   onCreate: (name: string, icon: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onShare: (id: string) => void;
+  onJoin: (code: string) => Promise<void>;
 }
 
 const EMOJI_CHOICES = ["🛒", "🏪", "💊", "🥬", "🥩", "🏠", "🐾", "🎉"];
@@ -18,17 +20,34 @@ export function ListSelector({
   onSelect,
   onCreate,
   onDelete,
+  onShare,
+  onJoin,
 }: Props) {
-  const [creating, setCreating] = useState(false);
+  const [panel, setPanel] = useState<"none" | "create" | "join">("none");
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("🛒");
+  const [joinCode, setJoinCode] = useState("");
+  const [joinBusy, setJoinBusy] = useState(false);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
     await onCreate(name.trim(), icon);
     setName("");
-    setCreating(false);
+    setPanel("none");
+  }
+
+  async function handleJoin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!joinCode.trim() || joinBusy) return;
+    setJoinBusy(true);
+    try {
+      await onJoin(joinCode.trim());
+      setJoinCode("");
+      setPanel("none");
+    } finally {
+      setJoinBusy(false);
+    }
   }
 
   return (
@@ -49,6 +68,17 @@ export function ListSelector({
               >
                 <span>{lst.icon}</span>
                 <span>{lst.name}</span>
+                {lst.member_count > 1 && (
+                  <span
+                    title={`Compartida (${lst.member_count} personas)`}
+                    className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${
+                      active ? "text-slate-950/75" : "text-slate-400"
+                    }`}
+                  >
+                    <Users className="w-3 h-3" />
+                    {lst.member_count}
+                  </span>
+                )}
                 {lst.pending_count > 0 && (
                   <span
                     className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
@@ -62,19 +92,35 @@ export function ListSelector({
                 )}
               </button>
 
-              {active && lists.length > 1 && (
-                <button
-                  type="button"
-                  title="Eliminar lista"
-                  onClick={() => {
-                    if (window.confirm(`¿Eliminar la lista "${lst.name}"?`)) {
-                      onDelete(lst.id);
-                    }
-                  }}
-                  className="ml-1 p-1.5 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-slate-900 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+              {active && (
+                <>
+                  <button
+                    type="button"
+                    title="Compartir lista en familia"
+                    onClick={() => onShare(lst.id)}
+                    className="ml-1 p-1.5 rounded-xl text-slate-400 hover:text-emerald-300 hover:bg-slate-900 cursor-pointer"
+                  >
+                    <Users className="w-4 h-4" />
+                  </button>
+                  {lists.length > 1 && (
+                    <button
+                      type="button"
+                      title={lst.role === "owner" ? "Eliminar lista" : "Salir de la lista"}
+                      onClick={() => {
+                        const msg =
+                          lst.role === "owner"
+                            ? `¿Eliminar la lista "${lst.name}"?`
+                            : `¿Salir de la lista compartida "${lst.name}"?`;
+                        if (window.confirm(msg)) {
+                          onDelete(lst.id);
+                        }
+                      }}
+                      className="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-slate-900 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
               )}
             </div>
           );
@@ -82,15 +128,24 @@ export function ListSelector({
 
         <button
           type="button"
-          onClick={() => setCreating((v) => !v)}
+          onClick={() => setPanel((p) => (p === "create" ? "none" : "create"))}
           className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-2xl text-sm text-slate-400 hover:text-emerald-300 bg-slate-900/60 border border-dashed border-slate-700 hover:border-emerald-500/50 transition cursor-pointer"
         >
-          {creating ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          {panel === "create" ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           <span>Nueva</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPanel((p) => (p === "join" ? "none" : "join"))}
+          className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-2xl text-sm text-slate-400 hover:text-emerald-300 bg-slate-900/60 border border-dashed border-slate-700 hover:border-emerald-500/50 transition cursor-pointer"
+        >
+          {panel === "join" ? <X className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+          <span>Unirme</span>
         </button>
       </div>
 
-      {creating && (
+      {panel === "create" && (
         <form
           onSubmit={handleCreate}
           className="mt-2.5 p-3 rounded-2xl bg-slate-900 border border-slate-800 flex flex-wrap items-center gap-2"
@@ -123,6 +178,28 @@ export function ListSelector({
             className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm cursor-pointer"
           >
             Crear
+          </button>
+        </form>
+      )}
+
+      {panel === "join" && (
+        <form
+          onSubmit={handleJoin}
+          className="mt-2.5 p-3 rounded-2xl bg-slate-900 border border-slate-800 flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+            placeholder="Código de invitación (ej. A7K3-9M2P)"
+            className="flex-1 min-w-[180px] rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-sm font-mono uppercase tracking-wider text-white focus:outline-none focus:border-emerald-500"
+          />
+          <button
+            type="submit"
+            disabled={joinBusy || !joinCode.trim()}
+            className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold text-sm cursor-pointer"
+          >
+            {joinBusy ? "Uniendo..." : "Unirme"}
           </button>
         </form>
       )}

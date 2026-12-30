@@ -248,6 +248,57 @@ class TestMiDespensaAPI(unittest.TestCase):
         )
         self.assertIn("marcado Tomates como comprado", rem_resp.json()["response"]["outputSpeech"]["text"])
 
+    def test_shared_list_invite_join_urgent_and_websocket(self):
+        admin_headers = self._login_admin()
+        admin_lists = self.client.get("/api/lists", headers=admin_headers).json()
+        list_id = admin_lists[0]["id"]
+
+        # Crear código de invitación para compartir la lista
+        inv = self.client.post(f"/api/lists/{list_id}/invite", headers=admin_headers)
+        self.assertEqual(inv.status_code, 201)
+        code = inv.json()["code"]
+
+        # Registrar un segundo usuario (pareja/familiar) y unirse con el código
+        reg = self.client.post(
+            "/api/auth/register",
+            json={"username": "pareja", "password": "abcd", "display_name": "Pareja"},
+        )
+        self.assertEqual(reg.status_code, 201)
+        partner_token = reg.json()["access_token"]
+        partner_headers = {"Authorization": f"Bearer {partner_token}"}
+
+        joined = self.client.post(
+            "/api/lists/join", headers=partner_headers, json={"code": code}
+        )
+        self.assertEqual(joined.status_code, 200)
+        self.assertEqual(joined.json()["id"], list_id)
+        self.assertEqual(joined.json()["member_count"], 2)
+
+        # Conectar WebSocket del segundo usuario y comprobar que recibe cambios en tiempo real
+        with self.client.websocket_connect(f"/api/ws?token={partner_token}") as ws:
+            add_a = self.client.post(
+                f"/api/lists/{list_id}/items",
+                headers=admin_headers,
+                json={"name": "Arroz", "specification": "1 kg", "is_urgent": False},
+            )
+            self.assertEqual(add_a.status_code, 201)
+            msg = ws.receive_json()
+            self.assertEqual(msg["type"], "items_changed")
+            self.assertEqual(msg["list_id"], list_id)
+
+            # Añadir producto urgente y verificar que aparece primero en la lista
+            add_u = self.client.post(
+                f"/api/lists/{list_id}/items",
+                headers=admin_headers,
+                json={"name": "Pañales", "specification": "", "is_urgent": True},
+            )
+            self.assertEqual(add_u.status_code, 201)
+            ws.receive_json()
+
+        items = self.client.get(f"/api/lists/{list_id}/items", headers=partner_headers).json()
+        self.assertEqual(items[0]["name"], "Pañales")
+        self.assertTrue(items[0]["is_urgent"])
+
 
 if __name__ == "__main__":
     unittest.main()

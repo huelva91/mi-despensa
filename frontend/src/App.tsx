@@ -1,27 +1,51 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Settings, ShoppingBasket, Trash2 } from "lucide-react";
-import { api } from "./api";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CloudOff, RefreshCw, Settings, ShoppingBasket, Trash2, Wifi } from "lucide-react";
+import { api, getWebSocketUrl } from "./api";
+import { classifyLocalFallback } from "./catalog";
 import { ItemCard } from "./components/ItemCard";
 import { ListSelector } from "./components/ListSelector";
 import { LoginScreen } from "./components/LoginScreen";
 import { QuickAddBar } from "./components/QuickAddBar";
 import { SettingsModal } from "./components/SettingsModal";
+import { ShareListModal } from "./components/ShareListModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import {
+  enqueueOfflineAction,
+  flushOfflineQueue,
+  isNetworkOfflineError,
+  loadCachedItems,
+  loadCachedLists,
+  loadOfflineQueue,
+  saveCachedItems,
+  saveCachedLists,
+} from "./offline";
 import { CATEGORIES, type ShoppingItem, type ShoppingList } from "./types";
 
 const GROUP_BY_CATEGORY_KEY = "mi_despensa_group_by_category";
 
 function Dashboard() {
   const { user } = useAuth();
-  const [lists, setLists] = useState<ShoppingList[]>([]);
-  const [activeListId, setActiveListId] = useState<string | null>(null);
-  const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [lists, setLists] = useState<ShoppingList[]>(() => loadCachedLists());
+  const [activeListId, setActiveListId] = useState<string | null>(
+    () => loadCachedLists()[0]?.id ?? null
+  );
+  const [items, setItems] = useState<ShoppingItem[]>(() => {
+    const firstId = loadCachedLists()[0]?.id;
+    return firstId ? loadCachedItems(firstId) : [];
+  });
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [queuedCount, setQueuedCount] = useState(() => loadOfflineQueue().length);
+  const [wsConnected, setWsConnected] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [shareListId, setShareListId] = useState<string | null>(null);
   const [groupByCategory, setGroupByCategory] = useState<boolean>(
     () => localStorage.getItem(GROUP_BY_CATEGORY_KEY) === "true"
   );
+
+  const activeListIdRef = useRef<string | null>(activeListId);
+  activeListIdRef.current = activeListId;
 
   const handleToggleGroupByCategory = useCallback((enabled: boolean) => {
     setGroupByCategory(enabled);
@@ -31,59 +55,208 @@ function Dashboard() {
   const loadLists = useCallback(async () => {
     const data = await api.getLists();
     setLists(data);
+    saveCachedLists(data);
     setActiveListId((prev) => {
       if (prev && data.some((l) => l.id === prev)) return prev;
       return data[0]?.id ?? null;
     });
+    return data;
   }, []);
 
   const loadItems = useCallback(async (listId: string) => {
     const data = await api.getItems(listId);
     setItems(data);
+    saveCachedItems(listId, data);
+    return data;
   }, []);
 
   const syncAll = useCallback(
     async (silent = false) => {
       if (!silent) setSyncing(true);
       try {
-        await loadLists();
-        if (activeListId) {
-          await loadItems(activeListId);
+        const remaining = await flushOfflineQueue();
+        setQueuedCount(remaining);
+        const freshLists = await loadLists();
+        const targetId = activeListIdRef.current || freshLists[0]?.id;
+        if (targetId) {
+          await loadItems(targetId);
         }
+        setOffline(false);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error de sincronización");
+        if (isNetworkOfflineError(err)) {
+          setOffline(true);
+        } else {
+          setError(err instanceof Error ? err.message : "Error de sincronización");
+        }
       } finally {
         if (!silent) setSyncing(false);
       }
     },
-    [activeListId, loadItems, loadLists]
+    [loadItems, loadLists]
   );
 
+  // Detectar enlace de invitación ?join=XXXX-XXXX al abrir la app
   useEffect(() => {
-    loadLists().catch((err) =>
-      setError(err instanceof Error ? err.message : "No se pudieron cargar las listas")
-    );
+    const params = new URLSearchParams(window.location.search);
+    const joinCode = params.get("join");
+    if (!joinCode) return;
+
+    params.delete("join");
+    const cleanUrl = `${window.location.pathname}${params.toString() ? `?${params}` : ""}`;
+    window.history.replaceState({}, "", cleanUrl);
+
+    api
+      .joinList(joinCode)
+      .then(async (joined) => {
+        await loadLists();
+        setActiveListId(joined.id);
+      })
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "No se pudo unir con el código")
+      );
   }, [loadLists]);
 
   useEffect(() => {
-    if (!activeListId) return;
-    loadItems(activeListId).catch((err) =>
-      setError(err instanceof Error ? err.message : "No se pudieron cargar los productos")
-    );
-  }, [activeListId, loadItems]);
-
-  // Sincronización periódica (los productos dictados a Alexa aparecen solos)
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        syncAll(true);
-      }
-    }, 5000);
-    return () => window.clearInterval(interval);
+    syncAll(true);
   }, [syncAll]);
 
-  const pendingItems = useMemo(() => items.filter((i) => !i.is_purchased), [items]);
+  useEffect(() => {
+    if (!activeListId) return;
+    const cached = loadCachedItems(activeListId);
+    if (cached.length > 0) {
+      setItems(cached);
+    }
+    loadItems(activeListId).catch((err) => {
+      if (isNetworkOfflineError(err)) {
+        setOffline(true);
+      } else {
+        setError(err instanceof Error ? err.message : "No se pudieron cargar los productos");
+      }
+    });
+  }, [activeListId, loadItems]);
+
+  // Escuchar vuelta de cobertura (modo offline -> online)
+  useEffect(() => {
+    const onOnline = () => {
+      setOffline(false);
+      syncAll(true);
+    };
+    const onOffline = () => {
+      setOffline(true);
+      setWsConnected(false);
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [syncAll]);
+
+  // WebSocket en tiempo real (reconexión automática + ping)
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    let closedByCleanup = false;
+    let reconnectTimer: number | null = null;
+    let pingTimer: number | null = null;
+    let retryDelay = 1500;
+
+    function connect() {
+      const wsUrl = getWebSocketUrl();
+      if (!wsUrl || closedByCleanup) return;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        scheduleReconnect();
+        return;
+      }
+
+      ws.onopen = () => {
+        setWsConnected(true);
+        setOffline(false);
+        retryDelay = 1500;
+        if (loadOfflineQueue().length > 0) {
+          syncAll(true);
+        }
+        pingTimer = window.setInterval(() => {
+          if (ws?.readyState === WebSocket.OPEN) {
+            ws.send("ping");
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = (event) => {
+        if (event.data === "pong") return;
+        try {
+          const msg = JSON.parse(event.data) as { type?: string; list_id?: string };
+          if (msg.type === "lists_changed") {
+            loadLists().catch(() => {});
+          }
+          if (
+            msg.type === "items_changed" ||
+            msg.type === "list_updated" ||
+            msg.type === "lists_changed"
+          ) {
+            loadLists().catch(() => {});
+            const currentId = activeListIdRef.current;
+            if (currentId && (!msg.list_id || msg.list_id === currentId)) {
+              loadItems(currentId).catch(() => {});
+            }
+          }
+        } catch {
+          // ignore non-json frames
+        }
+      };
+
+      ws.onclose = () => {
+        setWsConnected(false);
+        if (pingTimer) window.clearInterval(pingTimer);
+        if (!closedByCleanup) {
+          scheduleReconnect();
+        }
+      };
+
+      ws.onerror = () => {
+        ws?.close();
+      };
+    }
+
+    function scheduleReconnect() {
+      if (closedByCleanup) return;
+      reconnectTimer = window.setTimeout(() => {
+        retryDelay = Math.min(retryDelay * 1.6, 15000);
+        connect();
+      }, retryDelay);
+    }
+
+    connect();
+    return () => {
+      closedByCleanup = true;
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      if (pingTimer) window.clearInterval(pingTimer);
+      ws?.close();
+    };
+  }, [loadItems, loadLists, syncAll]);
+
+  // Refresco de respaldo suave cada 20s solo si el WebSocket está desconectado
+  useEffect(() => {
+    if (wsConnected) return;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        syncAll(true);
+      }
+    }, 20000);
+    return () => window.clearInterval(interval);
+  }, [wsConnected, syncAll]);
+
+  const pendingItems = useMemo(
+    () =>
+      items
+        .filter((i) => !i.is_purchased)
+        .sort((a, b) => Number(b.is_urgent) - Number(a.is_urgent)),
+    [items]
+  );
   const purchasedItems = useMemo(() => items.filter((i) => i.is_purchased), [items]);
 
   const groupedPending = useMemo(() => {
@@ -93,7 +266,10 @@ function Dashboard() {
       list.push(item);
       groups.set(item.category, list);
     }
-    return Array.from(groups.entries()).sort(([a], [b]) => {
+    return Array.from(groups.entries()).sort(([a, itemsA], [b, itemsB]) => {
+      const urgentA = itemsA.some((i) => i.is_urgent) ? 0 : 1;
+      const urgentB = itemsB.some((i) => i.is_urgent) ? 0 : 1;
+      if (urgentA !== urgentB) return urgentA - urgentB;
       const ia = CATEGORIES.indexOf(a as (typeof CATEGORIES)[number]);
       const ib = CATEGORIES.indexOf(b as (typeof CATEGORIES)[number]);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
@@ -103,42 +279,154 @@ function Dashboard() {
   async function handleSmartAdd(text: string): Promise<ShoppingItem[]> {
     if (!activeListId) return [];
     setError(null);
-    const res = await api.smartAddItems(activeListId, text);
-    await syncAll(true);
-    return res.added;
+    try {
+      const res = await api.smartAddItems(activeListId, text);
+      await syncAll(true);
+      return res.added;
+    } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        setOffline(true);
+        const now = new Date().toISOString();
+        const fallback = classifyLocalFallback(text);
+        const optimistic: ShoppingItem = {
+          id: `offline-${Date.now()}`,
+          list_id: activeListId,
+          name: text.trim().charAt(0).toUpperCase() + text.trim().slice(1),
+          specification: "",
+          category: fallback.category,
+          icon: fallback.icon,
+          is_purchased: false,
+          is_urgent: false,
+          created_at: now,
+          updated_at: now,
+        };
+        setItems((prev) => {
+          const next = [optimistic, ...prev];
+          saveCachedItems(activeListId, next);
+          return next;
+        });
+        setQueuedCount(
+          enqueueOfflineAction({ type: "smart_add", listId: activeListId, text })
+        );
+        return [optimistic];
+      }
+      setError(err instanceof Error ? err.message : "No se pudo añadir el producto");
+      return [];
+    }
   }
 
   async function handleToggle(item: ShoppingItem) {
     if (!activeListId) return;
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === item.id ? { ...it, is_purchased: !it.is_purchased } : it
-      )
-    );
-    await api.updateItem(activeListId, item.id, { is_purchased: !item.is_purchased });
-    await loadLists();
+    const nextPurchased = !item.is_purchased;
+    const patch = {
+      is_purchased: nextPurchased,
+      ...(nextPurchased ? { is_urgent: false } : {}),
+    };
+
+    setItems((prev) => {
+      const next = prev.map((it) => (it.id === item.id ? { ...it, ...patch } : it));
+      saveCachedItems(activeListId, next);
+      return next;
+    });
+
+    try {
+      await api.updateItem(activeListId, item.id, patch);
+      await loadLists();
+    } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        setOffline(true);
+        setQueuedCount(
+          enqueueOfflineAction({
+            type: "update_item",
+            listId: activeListId,
+            itemId: item.id,
+            patch,
+          })
+        );
+      } else {
+        setError(err instanceof Error ? err.message : "Error al actualizar producto");
+      }
+    }
   }
 
   async function handleUpdate(
     item: ShoppingItem,
-    patch: Partial<Pick<ShoppingItem, "name" | "specification" | "category">>
+    patch: Partial<Pick<ShoppingItem, "name" | "specification" | "category" | "is_urgent">>
   ) {
     if (!activeListId) return;
-    const updated = await api.updateItem(activeListId, item.id, patch);
-    setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
+    setItems((prev) => {
+      const next = prev.map((it) => (it.id === item.id ? { ...it, ...patch } : it));
+      saveCachedItems(activeListId, next);
+      return next;
+    });
+
+    try {
+      const updated = await api.updateItem(activeListId, item.id, patch);
+      setItems((prev) => {
+        const next = prev.map((it) => (it.id === item.id ? updated : it));
+        saveCachedItems(activeListId, next);
+        return next;
+      });
+    } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        setOffline(true);
+        setQueuedCount(
+          enqueueOfflineAction({
+            type: "update_item",
+            listId: activeListId,
+            itemId: item.id,
+            patch,
+          })
+        );
+      } else {
+        setError(err instanceof Error ? err.message : "Error al editar producto");
+      }
+    }
   }
 
   async function handleDeleteItem(item: ShoppingItem) {
     if (!activeListId) return;
-    setItems((prev) => prev.filter((it) => it.id !== item.id));
-    await api.deleteItem(activeListId, item.id);
-    await loadLists();
+    setItems((prev) => {
+      const next = prev.filter((it) => it.id !== item.id);
+      saveCachedItems(activeListId, next);
+      return next;
+    });
+    try {
+      await api.deleteItem(activeListId, item.id);
+      await loadLists();
+    } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        setOffline(true);
+        setQueuedCount(
+          enqueueOfflineAction({
+            type: "delete_item",
+            listId: activeListId,
+            itemId: item.id,
+          })
+        );
+      } else {
+        setError(err instanceof Error ? err.message : "Error al eliminar producto");
+      }
+    }
   }
 
   async function handleClearPurchased() {
     if (!activeListId) return;
-    await api.clearPurchased(activeListId);
-    setItems((prev) => prev.filter((it) => !it.is_purchased));
+    setItems((prev) => {
+      const next = prev.filter((it) => !it.is_purchased);
+      saveCachedItems(activeListId, next);
+      return next;
+    });
+    try {
+      await api.clearPurchased(activeListId);
+    } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        setOffline(true);
+        setQueuedCount(
+          enqueueOfflineAction({ type: "clear_purchased", listId: activeListId })
+        );
+      }
+    }
   }
 
   async function handleCreateList(name: string, icon: string) {
@@ -152,6 +440,17 @@ function Dashboard() {
     await loadLists();
   }
 
+  async function handleJoinList(code: string) {
+    setError(null);
+    try {
+      const joined = await api.joinList(code);
+      await loadLists();
+      setActiveListId(joined.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Código de invitación inválido");
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-900">
@@ -161,7 +460,18 @@ function Dashboard() {
               <ShoppingBasket className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold leading-tight text-white">Mi Despensa</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-bold leading-tight text-white">Mi Despensa</h1>
+                {wsConnected && !offline && (
+                  <span
+                    title="Sincronización en tiempo real activa"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-medium text-emerald-300"
+                  >
+                    <Wifi className="w-2.5 h-2.5" />
+                    En vivo
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-slate-400">
                 Hola, {user?.display_name || user?.username}
               </p>
@@ -190,6 +500,16 @@ function Dashboard() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-5 pb-20">
+        {offline && (
+          <div className="mb-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2">
+              <CloudOff className="w-4 h-4 shrink-0" />
+              Modo sin conexión · Puedes seguir tachando y añadiendo productos.
+              {queuedCount > 0 ? ` (${queuedCount} pendientes de sincronizar)` : ""}
+            </span>
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-2.5 text-sm text-rose-200">
             {error}
@@ -202,6 +522,8 @@ function Dashboard() {
           onSelect={setActiveListId}
           onCreate={handleCreateList}
           onDelete={handleDeleteList}
+          onShare={setShareListId}
+          onJoin={handleJoinList}
         />
 
         <QuickAddBar items={items} onAdd={handleSmartAdd} disabled={!activeListId} />
@@ -290,6 +612,16 @@ function Dashboard() {
           groupByCategory={groupByCategory}
           onToggleGroupByCategory={handleToggleGroupByCategory}
           onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {shareListId && (
+        <ShareListModal
+          listId={shareListId}
+          onChanged={async () => {
+            await loadLists();
+          }}
+          onClose={() => setShareListId(null)}
         />
       )}
     </div>

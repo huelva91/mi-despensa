@@ -6,27 +6,40 @@ import os
 from pathlib import Path
 from typing import Dict
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 
 from app.config import get_settings
 from app.database import Base, get_engine, get_session_factory
 from app.models import User
+from app.realtime import realtime_manager
 from app.routers import alexa, auth, lists, oauth
-from app.security import hash_password
+from app.security import decode_access_token, hash_password
 from app.services import ensure_user_default_list
 
 logger = logging.getLogger(__name__)
 
 
+def _apply_safe_column_migrations(sync_conn) -> None:
+    """Añade columnas nuevas de forma segura sobre bases de datos ya existentes."""
+    inspector = inspect(sync_conn)
+    if "shopping_items" in inspector.get_table_names():
+        cols = {c["name"] for c in inspector.get_columns("shopping_items")}
+        if "is_urgent" not in cols:
+            sync_conn.execute(
+                text("ALTER TABLE shopping_items ADD COLUMN is_urgent BOOLEAN DEFAULT 0 NOT NULL")
+            )
+
+
 async def init_db_and_seed() -> None:
-    """Crea el esquema si no existe y asegura el usuario inicial admin / 1234."""
+    """Crea el esquema si no existe, aplica migraciones seguras y asegura admin / 1234."""
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_apply_safe_column_migrations)
 
     settings = get_settings()
     if not settings.seed_admin_username:
@@ -82,7 +95,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
-        version="1.0.0",
+        version="1.1.0",
         lifespan=lifespan,
     )
 
@@ -103,6 +116,29 @@ def create_app() -> FastAPI:
     @app.get("/api/health", tags=["health"])
     async def health() -> Dict[str, str]:
         return {"status": "ok", "app": settings.app_name}
+
+    @app.websocket("/api/ws")
+    async def websocket_endpoint(websocket: WebSocket, token: str = Query(...)):
+        try:
+            claims = decode_access_token(token)
+            user_id = claims.get("sub")
+            if not user_id:
+                await websocket.close(code=4401)
+                return
+        except HTTPException:
+            await websocket.close(code=4401)
+            return
+
+        await realtime_manager.connect(user_id, websocket)
+        try:
+            while True:
+                msg = await websocket.receive_text()
+                if msg == "ping":
+                    await websocket.send_text("pong")
+        except WebSocketDisconnect:
+            realtime_manager.disconnect(user_id, websocket)
+        except Exception:
+            realtime_manager.disconnect(user_id, websocket)
 
     static_dir = _resolve_static_dir()
     if static_dir is not None:

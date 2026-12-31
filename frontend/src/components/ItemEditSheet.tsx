@@ -74,7 +74,7 @@ export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 pb-7 sm:p-6 shadow-2xl space-y-4"
+        className="w-full sm:max-w-md max-h-[85dvh] overflow-y-auto bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 pb-7 sm:p-6 shadow-2xl space-y-4"
       >
         <div className="w-10 h-1 rounded-full bg-slate-700 mx-auto sm:hidden -mt-1 mb-1" />
 

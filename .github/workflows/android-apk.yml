@@ -47,10 +47,13 @@ jobs:
           npx @capacitor/assets generate --android --iconBackgroundColor '#10b981' --splashBackgroundColor '#020617'
           npx cap sync android
 
-      - name: Configure Android manifest permissions and dark status bar theme
+      - name: Configure Android manifest permissions, keyboard resize, and dark status bar theme
         run: |
           if ! grep -q "usesCleartextTraffic" android/app/src/main/AndroidManifest.xml; then
             sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          fi
+          if ! grep -q "windowSoftInputMode" android/app/src/main/AndroidManifest.xml; then
+            sed -i 's/<activity/<activity android:windowSoftInputMode="adjustResize"/' android/app/src/main/AndroidManifest.xml
           fi
           if ! grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml; then
             sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />|' android/app/src/main/AndroidManifest.xml
@@ -58,6 +61,39 @@ jobs:
           if [ -f android/app/src/main/res/values/styles.xml ] && ! grep -q "statusBarColor" android/app/src/main/res/values/styles.xml; then
             sed -i 's|<item name="windowNoTitle">true</item>|<item name="windowNoTitle">true</item>\n        <item name="android:windowBackground">#020617</item>\n        <item name="android:statusBarColor">#020617</item>\n        <item name="android:navigationBarColor">#020617</item>\n        <item name="android:windowLightStatusBar">false</item>|' android/app/src/main/res/values/styles.xml
           fi
+          cat > android/app/src/main/java/com/lixta/app/MainActivity.java <<'EOF'
+          package com.lixta.app;
+
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  View webView = getBridge().getWebView();
+                  ViewCompat.setOnApplyWindowInsetsListener(webView, (v, windowInsets) -> {
+                      Insets bars = windowInsets.getInsets(
+                          WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                      );
+                      Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                      ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                      mlp.leftMargin = bars.left;
+                      mlp.rightMargin = bars.right;
+                      mlp.topMargin = bars.top;
+                      mlp.bottomMargin = Math.max(bars.bottom, ime.bottom);
+                      v.setLayoutParams(mlp);
+                      return WindowInsetsCompat.CONSUMED;
+                  });
+                  ViewCompat.requestApplyInsets(webView);
+              }
+          }
+          EOF
 
       - name: Build Debug APK
         run: |

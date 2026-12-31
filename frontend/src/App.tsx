@@ -632,7 +632,7 @@ function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-3.5 pt-4 pb-28">
+      <main className="max-w-3xl mx-auto px-3.5 pt-3.5 pb-12">
         {offline && (
           <div className="mb-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
@@ -648,6 +648,13 @@ function Dashboard() {
             {error}
           </div>
         )}
+
+        <QuickAddBar
+          items={items}
+          onAdd={handleSmartAdd}
+          onOpenBarcode={() => setShowBarcode(true)}
+          disabled={!activeListId}
+        />
 
         {pendingItems.length === 0 ? (
           <div className="mb-5 rounded-2xl border border-dashed border-slate-800 bg-slate-900/35 py-3.5 px-4 flex items-center gap-3 text-left">
@@ -727,14 +734,6 @@ function Dashboard() {
           </section>
         )}
       </main>
-
-      {/* Barra flotante inferior al alcance del pulgar */}
-      <QuickAddBar
-        items={items}
-        onAdd={handleSmartAdd}
-        onOpenBarcode={() => setShowBarcode(true)}
-        disabled={!activeListId}
-      />
 
       {editingItem && (
         <ItemEditSheet

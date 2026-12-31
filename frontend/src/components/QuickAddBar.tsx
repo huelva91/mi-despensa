@@ -27,8 +27,8 @@ interface SpeechRecognitionInstance {
 }
 
 /**
- * Barra flotante inferior al alcance del pulgar (Visual Grid Pro).
- * El desplegable de búsqueda predictiva (>= 2 letras) se abre hacia arriba.
+ * Buscador superior sticky (siempre visible por encima del teclado móvil).
+ * Desplegable predictivo (>= 2 letras) hacia abajo con scroll seguro.
  */
 export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
   const { lang, t, translateCategory } = useI18n();
@@ -141,125 +141,123 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent pt-6 pb-3 px-3">
-      <div ref={containerRef} className="relative max-w-3xl mx-auto pointer-events-auto">
-        {showDropdown && (
-          <div className="absolute left-0 right-0 bottom-full mb-2 z-40 max-h-[55vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl divide-y divide-slate-800/70">
-            {suggestions.map((entry, idx) => (
-              <button
-                key={`${entry.name}-${idx}`}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handlePickSuggestion(entry)}
-                className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
-                  activeIndex === idx ? "bg-slate-800" : "hover:bg-slate-800/70"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-xl leading-none shrink-0">{entry.icon}</span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{entry.name}</p>
-                    <p className="text-[11px] text-slate-400 truncate">
-                      {translateCategory(entry.category)}
-                      {entry.isCustom ? t.savedByYou : ""}
-                    </p>
-                  </div>
-                </div>
-                {entry.alreadyPending ? (
-                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                    {t.inListBadge}
-                  </span>
-                ) : (
-                  <Plus className="w-5 h-5 text-emerald-400 shrink-0" />
-                )}
-              </button>
-            ))}
+    <div ref={containerRef} className="relative mb-4 z-20">
+      <form onSubmit={handleSubmit}>
+        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 focus-within:border-emerald-500/80 rounded-2xl p-1.5 shadow-md">
+          <input
+            type="text"
+            value={text}
+            onFocus={() => setOpen(true)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={handleKeyDown}
+            disabled={disabled || busy}
+            autoComplete="off"
+            placeholder={t.quickAddPlaceholder}
+            className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+          />
 
-            {showCreateCustom && (
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => submitText(cleanText)}
-                className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
-                  activeIndex === suggestions.length
-                    ? "bg-emerald-500/20"
-                    : "bg-emerald-500/10 hover:bg-emerald-500/20"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-4 h-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-emerald-200 truncate">
-                      {t.addCustomQuote(cleanText)}
-                    </p>
-                    <p className="text-[11px] text-emerald-300/75">
-                      {suggestions.length === 0 ? t.newProductHint : t.customPhraseHint}
-                    </p>
-                  </div>
-                </div>
-                <Plus className="w-5 h-5 text-emerald-300 shrink-0" />
-              </button>
-            )}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="flex items-center gap-1.5 bg-slate-900/95 backdrop-blur-md border border-slate-800 focus-within:border-emerald-500/80 rounded-2xl p-1.5 shadow-2xl">
-            <input
-              type="text"
-              value={text}
-              onFocus={() => setOpen(true)}
-              onChange={(e) => {
-                setText(e.target.value);
-                setOpen(true);
-              }}
-              onKeyDown={handleKeyDown}
-              disabled={disabled || busy}
-              autoComplete="off"
-              placeholder={t.quickAddPlaceholder}
-              className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
-            />
-
-            {onOpenBarcode && (
-              <button
-                type="button"
-                onClick={onOpenBarcode}
-                disabled={disabled}
-                title={t.scanBarcodeTitle}
-                className="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer"
-              >
-                <ScanBarcode className="w-5 h-5" />
-              </button>
-            )}
-
-            {SpeechRecognitionCtor && (
-              <button
-                type="button"
-                onClick={startVoiceInput}
-                title={t.voiceInputTitle}
-                className={`shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl transition cursor-pointer ${
-                  listening
-                    ? "bg-rose-500 text-white animate-pulse"
-                    : "bg-cyan-500/15 text-cyan-400 hover:bg-cyan-500/25"
-                }`}
-              >
-                {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-              </button>
-            )}
-
+          {onOpenBarcode && (
             <button
-              type="submit"
-              disabled={!cleanText || busy || disabled}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[44px] h-11 px-3 sm:px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold text-sm transition cursor-pointer"
+              type="button"
+              onClick={onOpenBarcode}
+              disabled={disabled}
+              title={t.scanBarcodeTitle}
+              className="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl text-slate-300 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer"
             >
-              <Plus className="w-5 h-5" />
-              <span className="hidden sm:inline">{t.addBtn}</span>
+              <ScanBarcode className="w-5 h-5" />
             </button>
-          </div>
-        </form>
-      </div>
+          )}
+
+          {SpeechRecognitionCtor && (
+            <button
+              type="button"
+              onClick={startVoiceInput}
+              title={t.voiceInputTitle}
+              className={`shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl transition cursor-pointer ${
+                listening
+                  ? "bg-rose-500 text-white animate-pulse"
+                  : "bg-cyan-500/15 text-cyan-400 hover:bg-cyan-500/25"
+              }`}
+            >
+              {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={!cleanText || busy || disabled}
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[44px] h-11 px-3 sm:px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold text-sm transition cursor-pointer"
+          >
+            <Plus className="w-5 h-5" />
+            <span className="hidden sm:inline">{t.addBtn}</span>
+          </button>
+        </div>
+      </form>
+
+      {showDropdown && (
+        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-[42dvh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl divide-y divide-slate-800/70">
+          {suggestions.map((entry, idx) => (
+            <button
+              key={`${entry.name}-${idx}`}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handlePickSuggestion(entry)}
+              className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                activeIndex === idx ? "bg-slate-800" : "hover:bg-slate-800/70"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="text-xl leading-none shrink-0">{entry.icon}</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-white truncate">{entry.name}</p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {translateCategory(entry.category)}
+                    {entry.isCustom ? t.savedByYou : ""}
+                  </p>
+                </div>
+              </div>
+              {entry.alreadyPending ? (
+                <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                  {t.inListBadge}
+                </span>
+              ) : (
+                <Plus className="w-5 h-5 text-emerald-400 shrink-0" />
+              )}
+            </button>
+          ))}
+
+          {showCreateCustom && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => submitText(cleanText)}
+              className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                activeIndex === suggestions.length
+                  ? "bg-emerald-500/20"
+                  : "bg-emerald-500/10 hover:bg-emerald-500/20"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-emerald-200 truncate">
+                    {t.addCustomQuote(cleanText)}
+                  </p>
+                  <p className="text-[11px] text-emerald-300/75">
+                    {suggestions.length === 0 ? t.newProductHint : t.customPhraseHint}
+                  </p>
+                </div>
+              </div>
+              <Plus className="w-5 h-5 text-emerald-300 shrink-0" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

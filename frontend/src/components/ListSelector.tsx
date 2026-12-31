@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -91,15 +92,16 @@ export function ListSelector({
         <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setOpen(false)}
-        >
+      {open &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 pb-7 sm:p-6 shadow-2xl space-y-4"
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setOpen(false)}
           >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-md max-h-[85dvh] overflow-y-auto bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 pb-7 sm:p-6 shadow-2xl space-y-4"
+            >
             <div className="w-10 h-1 rounded-full bg-slate-700 mx-auto sm:hidden -mt-1 mb-1" />
 
             <div className="flex items-center justify-between">
@@ -270,8 +272,9 @@ export function ListSelector({
               </form>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

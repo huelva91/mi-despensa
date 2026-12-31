@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Mic, MicOff, Plus, ScanBarcode, Sparkles } from "lucide-react";
+import { Mic, MicOff, Plus, ScanBarcode, Search, Sparkles } from "lucide-react";
 import {
   rememberCustomProduct,
   searchPredictiveProducts,
@@ -7,6 +7,7 @@ import {
 } from "../catalog";
 import { useI18n } from "../context/I18nContext";
 import type { ShoppingItem } from "../types";
+import { ProductIcon } from "./ProductIcon";
 
 interface Props {
   items: ShoppingItem[];
@@ -144,6 +145,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
     <div ref={containerRef} className="relative mb-4 z-20">
       <form onSubmit={handleSubmit}>
         <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 focus-within:border-emerald-500/80 rounded-2xl p-1.5 shadow-md">
+          <Search className="w-4 h-4 text-slate-500 ml-2.5 shrink-0" />
           <input
             type="text"
             value={text}
@@ -156,7 +158,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
             disabled={disabled || busy}
             autoComplete="off"
             placeholder={t.quickAddPlaceholder}
-            className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent px-2 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
 
           {onOpenBarcode && (
@@ -210,7 +212,7 @@ export function QuickAddBar({ items, onAdd, onOpenBarcode, disabled }: Props) {
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="text-xl leading-none shrink-0">{entry.icon}</span>
+                <ProductIcon name={entry.name} category={entry.category} className="w-7 h-7" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white truncate">{entry.name}</p>
                   <p className="text-[11px] text-slate-400 truncate">

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import type { ShoppingList } from "../types";
+import { ListBadgeIcon } from "./ProductIcon";
 
 interface Props {
   lists: ShoppingList[];
@@ -80,7 +81,6 @@ export function ListSelector({
         }}
         className="flex items-center gap-1.5 min-h-[40px] px-2 py-1 -ml-1 rounded-xl hover:bg-slate-900/80 transition cursor-pointer max-w-[180px] sm:max-w-[240px]"
       >
-        <span className="text-base leading-none shrink-0">{activeList?.icon || "🛒"}</span>
         <span className="text-base font-bold tracking-tight text-white truncate">
           {activeList?.name || t.defaultListName}
         </span>
@@ -135,7 +135,9 @@ export function ListSelector({
                       }}
                       className="flex-1 min-w-0 flex items-center gap-3 text-left py-1 px-1 cursor-pointer"
                     >
-                      <span className="text-2xl leading-none shrink-0">{lst.icon}</span>
+                      <span className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">
+                        <ListBadgeIcon icon={lst.icon} name={lst.name} className="w-6 h-6" />
+                      </span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white truncate flex items-center gap-1.5">
                           {lst.name}
@@ -222,13 +224,13 @@ export function ListSelector({
                       key={em}
                       type="button"
                       onClick={() => setIcon(em)}
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg cursor-pointer ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer ${
                         icon === em
                           ? "bg-emerald-500/25 ring-1 ring-emerald-400"
                           : "hover:bg-slate-800"
                       }`}
                     >
-                      {em}
+                      <ListBadgeIcon icon={em} className="w-6 h-6" />
                     </button>
                   ))}
                 </div>

@@ -4,6 +4,7 @@ import { Html5Qrcode } from "html5-qrcode";
 import { api } from "../api";
 import { useI18n } from "../context/I18nContext";
 import type { BarcodeLookup } from "../types";
+import { ProductIcon } from "./ProductIcon";
 
 interface Props {
   activeListId: string | null;
@@ -191,8 +192,8 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
                     className="w-14 h-14 rounded-xl object-cover bg-white p-0.5 shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-xl bg-slate-900 flex items-center justify-center text-3xl shrink-0">
-                    {result.icon}
+                  <div className="w-14 h-14 rounded-xl bg-slate-900 flex items-center justify-center shrink-0">
+                    <ProductIcon name={result.name} category={result.category} className="w-10 h-10" />
                   </div>
                 )}
                 <div className="min-w-0">

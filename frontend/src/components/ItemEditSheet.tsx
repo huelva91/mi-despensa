@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Check, Flame, Minus, Plus, Trash2, X } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { CATEGORIES, type ShoppingItem } from "../types";
+import { ProductIcon } from "./ProductIcon";
 
 interface Props {
   item: ShoppingItem;
@@ -80,8 +81,8 @@ export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-11 h-11 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center text-2xl shrink-0">
-              {item.icon}
+            <span className="w-11 h-11 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+              <ProductIcon name={name || item.name} category={category} className="w-8 h-8" />
             </span>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white truncate">{t.editItemTitle}</h2>

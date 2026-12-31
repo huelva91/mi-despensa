@@ -4,6 +4,7 @@ import {
   CloudOff,
   RefreshCw,
   Settings,
+  Sparkles,
   Trash2,
   Users,
 } from "lucide-react";
@@ -657,8 +658,10 @@ function Dashboard() {
         />
 
         {pendingItems.length === 0 ? (
-          <div className="mb-5 rounded-2xl border border-dashed border-slate-800 bg-slate-900/35 py-3.5 px-4 flex items-center gap-3 text-left">
-            <span className="text-xl leading-none shrink-0">✨</span>
+          <div className="mb-5 rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 py-3.5 px-4 flex items-center gap-3 text-left">
+            <span className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </span>
             <p className="text-xs text-slate-400 leading-snug">
               <strong className="text-slate-100 font-semibold">{t.emptyTitle}.</strong>{" "}
               {t.emptyHintPrefix}{" "}

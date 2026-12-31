@@ -3,6 +3,7 @@ import { Plus, Star } from "lucide-react";
 import { normalizeText } from "../catalog";
 import { useI18n } from "../context/I18nContext";
 import type { FavoriteItem, ShoppingItem } from "../types";
+import { ProductIcon } from "./ProductIcon";
 
 interface Props {
   favorites: FavoriteItem[];
@@ -31,9 +32,9 @@ export function FavoritesStrip({ favorites, pendingItems, onQuickAdd }: Props) {
             key={fav.name}
             type="button"
             onClick={() => onQuickAdd(fav)}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 text-xs text-slate-200 transition active:scale-95 cursor-pointer"
+            className="shrink-0 inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 text-xs text-slate-200 transition active:scale-95 cursor-pointer"
           >
-            <span>{fav.icon}</span>
+            <ProductIcon name={fav.name} category={fav.category} className="w-5 h-5" />
             <span className="font-medium">{fav.name}</span>
             {fav.specification && (
               <span className="text-[10px] text-slate-400">({fav.specification})</span>

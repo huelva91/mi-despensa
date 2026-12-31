@@ -1,7 +1,8 @@
 import React, { useRef } from "react";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { Flame, MoreHorizontal, Plus } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import type { ShoppingItem } from "../types";
+import { ProductIcon } from "./ProductIcon";
 
 interface Props {
   item: ShoppingItem;
@@ -10,9 +11,9 @@ interface Props {
 }
 
 /**
- * Tarjeta Visual Grid Pro (estilo Bring! limpio):
- * - Sin botones pequeños encima: 1 toque marca como comprado.
- * - Pulsación larga (~420 ms) o botón discreto "⋯" abre el panel inferior de edición.
+ * Tarjeta Visual Grid Pro (Estilo A — Ilustraciones Flat Duotone tipo Bring!):
+ * - Ilustración vectorial propia (cero emojis de sistema).
+ * - 1 toque marca como comprado; pulsación larga o "⋯" abre el editor inferior.
  */
 export function ItemCard({ item, onToggle, onEdit }: Props) {
   const { t } = useI18n();
@@ -61,19 +62,19 @@ export function ItemCard({ item, onToggle, onEdit }: Props) {
         e.preventDefault();
         onEdit(item);
       }}
-      className={`group relative rounded-2xl border px-3.5 py-4 min-h-[118px] transition select-none flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.96] ${
+      className={`group relative rounded-2xl border px-3.5 py-4 min-h-[124px] transition select-none flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.96] ${
         item.is_urgent
           ? "bg-gradient-to-b from-rose-950/75 to-slate-900 border-rose-500/70 shadow-md shadow-rose-500/10"
           : "bg-slate-900/95 border-slate-800/90 hover:border-emerald-500/50 shadow-sm"
       }`}
     >
-      {/* Indicador de urgente arriba izquierda (solo cuando es urgente) */}
+      {/* Indicador vectorial de urgente arriba izquierda */}
       {item.is_urgent && (
         <span
           title={t.urgentLabel}
-          className="absolute top-2.5 left-2.5 text-xs leading-none"
+          className="absolute top-2.5 left-2.5 w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center"
         >
-          🔥
+          <Flame className="w-3.5 h-3.5" />
         </span>
       )}
 
@@ -90,10 +91,10 @@ export function ItemCard({ item, onToggle, onEdit }: Props) {
         </span>
       )}
 
-      {/* Icono grande protagonista */}
-      <span className="text-4xl leading-none mb-2.5 mt-1 drop-shadow-sm">
-        {item.icon}
-      </span>
+      {/* Ilustración vectorial plana propia */}
+      <div className="mt-2 mb-2 drop-shadow-sm">
+        <ProductIcon name={item.name} category={item.category} className="w-12 h-12" />
+      </div>
 
       {/* Nombre del producto */}
       <span className="text-[14px] font-semibold leading-snug text-white line-clamp-2 px-1">
@@ -131,9 +132,9 @@ export function PurchasedChip({
     <button
       type="button"
       onClick={() => onToggle(item)}
-      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 text-xs font-medium text-slate-300 transition active:scale-95 cursor-pointer"
+      className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-900/85 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 text-xs font-medium text-slate-200 transition active:scale-95 cursor-pointer"
     >
-      <span className="text-base leading-none">{item.icon}</span>
+      <ProductIcon name={item.name} category={item.category} className="w-5 h-5" />
       <span>{item.name}</span>
       {item.specification && (
         <span className="text-[11px] text-slate-500">({item.specification})</span>

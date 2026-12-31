@@ -3,6 +3,7 @@ import { BookOpen, Check, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { api } from "../api";
 import { useI18n } from "../context/I18nContext";
 import type { RecipePack } from "../types";
+import { ListBadgeIcon, ProductIcon } from "./ProductIcon";
 
 interface Props {
   activeListId: string | null;
@@ -137,11 +138,11 @@ export function RecipesModal({
                     key={em}
                     type="button"
                     onClick={() => setIcon(em)}
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer ${
                       icon === em ? "bg-emerald-500/25 ring-1 ring-emerald-400" : "hover:bg-slate-800"
                     }`}
                   >
-                    {em}
+                    <ListBadgeIcon icon={em} className="w-6 h-6" />
                   </button>
                 ))}
               </div>
@@ -198,8 +199,10 @@ export function RecipesModal({
                 className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xl">{recipe.icon}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">
+                      <ListBadgeIcon icon={recipe.icon} name={recipe.name} className="w-6 h-6" />
+                    </span>
                     <h3 className="text-sm font-bold text-white truncate">{recipe.name}</h3>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -240,9 +243,9 @@ export function RecipesModal({
                   {recipe.ingredients.map((ing) => (
                     <span
                       key={ing.id}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300"
                     >
-                      <span>{ing.icon}</span>
+                      <ProductIcon name={ing.name} category={ing.category} className="w-4 h-4" />
                       <span>{ing.name}</span>
                       {ing.specification && (
                         <span className="text-emerald-400/80">· {ing.specification}</span>

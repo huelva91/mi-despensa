@@ -32,7 +32,7 @@ const es = {
   offlinePending: (n: number) => ` (${n} pendientes de sincronizar)`,
   emptyTitle: "Todo comprado",
   emptyHintPrefix: "Di",
-  emptyAlexaExample: '"Alexa, dile a Lixta que añada leche y pan"',
+  emptyAlexaExample: '"Alexa, dile a mi cesta que añada leche y pan"',
   purchasedHeader: (n: number) =>
     `Recientes (${n}) · toca para volver a añadir`,
   clearPurchased: "Limpiar",
@@ -219,7 +219,7 @@ const en: typeof es = {
   offlinePending: (n: number) => ` (${n} pending sync)`,
   emptyTitle: "All caught up",
   emptyHintPrefix: "Say",
-  emptyAlexaExample: '"Alexa, tell Lixta to add milk and bread"',
+  emptyAlexaExample: '"Alexa, tell my basket to add milk and bread"',
   purchasedHeader: (n: number) =>
     `Recent (${n}) · tap to add back`,
   clearPurchased: "Clear",

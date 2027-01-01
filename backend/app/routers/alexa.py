@@ -259,7 +259,8 @@ async def alexa_endpoint(
             f"• {it.icon} {it.name} ({it.specification})" if it.specification else f"• {it.icon} {it.name}"
             for it in added
         ]
-        if settings.alexa_keep_session_open:
+        keep_open = settings.alexa_keep_session_open and not is_new_session
+        if keep_open:
             return JSONResponse(
                 _build_alexa_response(
                     f"{base} {followup}",

@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "lixta",
+      "invocationName": "my basket",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",

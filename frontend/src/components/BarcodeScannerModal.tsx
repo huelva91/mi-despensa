@@ -103,6 +103,7 @@ export function BarcodeScannerModal({ activeListId, onAdded, onClose }: Props) {
         specification: editSpec.trim(),
         category: result?.category,
         icon: result?.icon,
+        image_url: result?.image_url || undefined,
       });
       await onAdded();
       onClose();

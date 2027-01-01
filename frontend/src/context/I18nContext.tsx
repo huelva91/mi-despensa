@@ -42,6 +42,13 @@ const es = {
   saveChangesBtn: "Guardar cambios",
   quantityLabel: "Cantidad o nota",
   categoryLabel: "Pasillo / Sección",
+  photoLabel: "Foto del producto (para localizarlo en el súper)",
+  cameraBtn: "Cámara",
+  galleryBtn: "Galería",
+  removePhotoBtn: "Quitar foto",
+  uploadingPhoto: "Subiendo foto...",
+  zoomPhotoTitle: "Ver foto en grande",
+  photoUploadErr: "No se pudo guardar la foto",
 
   // Login
   loginSubtitle: "Tu lista de la compra inteligente con Alexa",
@@ -222,6 +229,13 @@ const en: typeof es = {
   saveChangesBtn: "Save changes",
   quantityLabel: "Quantity or note",
   categoryLabel: "Aisle / Section",
+  photoLabel: "Product photo (to spot it in-store)",
+  cameraBtn: "Camera",
+  galleryBtn: "Gallery",
+  removePhotoBtn: "Remove photo",
+  uploadingPhoto: "Uploading photo...",
+  zoomPhotoTitle: "View full photo",
+  photoUploadErr: "Could not save photo",
 
   // Login
   loginSubtitle: "Your smart voice-first shopping list with Alexa",

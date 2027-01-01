@@ -7,6 +7,7 @@ import {
   Sparkles,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { api, getWebSocketUrl } from "./api";
 import { classifyLocalFallback } from "./catalog";
@@ -64,6 +65,7 @@ function Dashboard() {
   const [showRecipes, setShowRecipes] = useState(false);
   const [showBarcode, setShowBarcode] = useState(false);
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
+  const [zoomImage, setZoomImage] = useState<{ url: string; title: string } | null>(null);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [shareListId, setShareListId] = useState<string | null>(null);
   const [groupByCategory, setGroupByCategory] = useState<boolean>(
@@ -685,6 +687,7 @@ function Dashboard() {
                       item={item}
                       onToggle={handleToggle}
                       onEdit={setEditingItem}
+                      onZoomImage={setZoomImage}
                     />
                   ))}
                 </div>
@@ -699,6 +702,7 @@ function Dashboard() {
                 item={item}
                 onToggle={handleToggle}
                 onEdit={setEditingItem}
+                onZoomImage={setZoomImage}
               />
             ))}
           </div>
@@ -742,9 +746,42 @@ function Dashboard() {
         <ItemEditSheet
           item={editingItem}
           onSave={handleUpdate}
+          onItemReplaced={(updated) => {
+            setItems((prev) => {
+              const next = prev.map((it) => (it.id === updated.id ? updated : it));
+              if (activeListId) saveCachedItems(activeListId, next);
+              return next;
+            });
+            setEditingItem(updated);
+          }}
+          onZoomImage={setZoomImage}
           onDelete={handleDeleteItem}
           onClose={() => setEditingItem(null)}
         />
+      )}
+
+      {zoomImage && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-4"
+          onClick={() => setZoomImage(null)}
+        >
+          <div className="w-full max-w-lg flex items-center justify-between mb-3">
+            <p className="text-base font-bold text-white truncate pr-3">{zoomImage.title}</p>
+            <button
+              type="button"
+              onClick={() => setZoomImage(null)}
+              className="w-11 h-11 rounded-2xl bg-slate-900/90 border border-slate-700 text-white flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <img
+            src={zoomImage.url}
+            alt={zoomImage.title}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[78dvh] rounded-3xl object-contain shadow-2xl border border-slate-800 bg-slate-950"
+          />
+        </div>
       )}
 
       {showSettings && (

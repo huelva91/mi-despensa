@@ -266,6 +266,7 @@ async def upsert_single_item(
     specification: str = "",
     category: Optional[str] = None,
     icon: Optional[str] = None,
+    image_url: Optional[str] = None,
     is_urgent: bool = False,
 ) -> ShoppingItem:
     """Añade un producto o lo reactiva si ya existía en la lista (evita duplicados)."""
@@ -302,6 +303,8 @@ async def upsert_single_item(
             existing.category = category
         if icon:
             existing.icon = icon
+        if image_url:
+            existing.image_url = image_url
         if is_urgent:
             existing.is_urgent = True
         existing.is_purchased = False
@@ -316,6 +319,7 @@ async def upsert_single_item(
         specification=clean_spec,
         category=final_cat,
         icon=final_icon,
+        image_url=image_url,
         is_purchased=False,
         is_urgent=is_urgent,
         added_by_id=user_id,

@@ -107,6 +107,7 @@ class ShoppingItemCreate(BaseModel):
     specification: str = Field(default="", max_length=160)
     category: Optional[str] = Field(default=None, max_length=60)
     icon: Optional[str] = Field(default=None, max_length=16)
+    image_url: Optional[str] = Field(default=None, max_length=500)
     is_urgent: bool = False
 
 
@@ -121,8 +122,13 @@ class ShoppingItemUpdate(BaseModel):
     specification: Optional[str] = Field(default=None, max_length=160)
     category: Optional[str] = Field(default=None, max_length=60)
     icon: Optional[str] = Field(default=None, max_length=16)
+    image_url: Optional[str] = Field(default=None, max_length=500)
     is_purchased: Optional[bool] = None
     is_urgent: Optional[bool] = None
+
+
+class ItemImageUploadRequest(BaseModel):
+    image_data: str = Field(min_length=20, max_length=4_500_000)
 
 
 class ShoppingItemOut(BaseModel):
@@ -134,6 +140,7 @@ class ShoppingItemOut(BaseModel):
     specification: str
     category: str
     icon: str
+    image_url: Optional[str] = None
     is_purchased: bool
     is_urgent: bool = False
     created_at: datetime

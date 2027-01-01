@@ -59,6 +59,7 @@ export interface ShoppingItem {
   specification: string;
   category: string;
   icon: string;
+  image_url?: string | null;
   is_purchased: boolean;
   is_urgent: boolean;
   created_at: string;

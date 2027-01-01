@@ -122,6 +122,7 @@ class ShoppingItem(Base):
     specification: Mapped[str] = mapped_column(String(160), default="")
     category: Mapped[str] = mapped_column(String(60), default="Otros")
     icon: Mapped[str] = mapped_column(String(16), default="🛍️")
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     is_purchased: Mapped[bool] = mapped_column(Boolean, default=False)
     is_urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     added_by_id: Mapped[str | None] = mapped_column(

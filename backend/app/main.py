@@ -19,6 +19,7 @@ from app.realtime import realtime_manager
 from app.routers import alexa, auth, barcode, lists, oauth, recipes
 from app.security import decode_access_token, hash_password
 from app.services import ensure_user_default_list
+from app.uploads import get_uploads_dir
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,10 @@ def _apply_safe_column_migrations(sync_conn) -> None:
         if "is_urgent" not in cols:
             sync_conn.execute(
                 text("ALTER TABLE shopping_items ADD COLUMN is_urgent BOOLEAN DEFAULT 0 NOT NULL")
+            )
+        if "image_url" not in cols:
+            sync_conn.execute(
+                text("ALTER TABLE shopping_items ADD COLUMN image_url VARCHAR(500)")
             )
 
 
@@ -118,6 +123,23 @@ def create_app() -> FastAPI:
     @app.get("/api/health", tags=["health"])
     async def health() -> Dict[str, str]:
         return {"status": "ok", "app": settings.app_name}
+
+    @app.get("/api/uploads/{filename}", include_in_schema=False)
+    async def serve_uploaded_image(filename: str):
+        if "/" in filename or "\\" in filename or ".." in filename:
+            raise HTTPException(status_code=400, detail="Invalid filename")
+        uploads_dir = get_uploads_dir().resolve()
+        candidate = (uploads_dir / filename).resolve()
+        try:
+            candidate.relative_to(uploads_dir)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Not found")
+        if not candidate.is_file():
+            raise HTTPException(status_code=404, detail="Not found")
+        return FileResponse(
+            candidate,
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
 
     @app.websocket("/api/ws")
     async def websocket_endpoint(websocket: WebSocket, token: str = Query(...)):

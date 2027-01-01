@@ -1,6 +1,19 @@
-import React, { useState } from "react";
-import { Check, Flame, Minus, Plus, Trash2, X } from "lucide-react";
+import React, { useRef, useState } from "react";
+import {
+  Camera,
+  Check,
+  Flame,
+  Image as ImageIcon,
+  Loader2,
+  Minus,
+  Plus,
+  Trash2,
+  X,
+  ZoomIn,
+} from "lucide-react";
+import { api } from "../api";
 import { useI18n } from "../context/I18nContext";
+import { compressImageToDataUrl, resolveMediaUrl } from "../imageUtils";
 import { CATEGORIES, type ShoppingItem } from "../types";
 import { ProductIcon } from "./ProductIcon";
 
@@ -10,6 +23,8 @@ interface Props {
     item: ShoppingItem,
     patch: Partial<Pick<ShoppingItem, "name" | "specification" | "category" | "is_urgent">>
   ) => Promise<void>;
+  onItemReplaced: (updated: ShoppingItem) => void;
+  onZoomImage: (payload: { url: string; title: string }) => void;
   onDelete: (item: ShoppingItem) => Promise<void>;
   onClose: () => void;
 }
@@ -32,13 +47,61 @@ function stepSpecification(current: string, delta: 1 | -1): string {
   return rest ? `${formatted} ${rest}` : formatted;
 }
 
-export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
+export function ItemEditSheet({
+  item,
+  onSave,
+  onItemReplaced,
+  onZoomImage,
+  onDelete,
+  onClose,
+}: Props) {
   const { t, translateCategory } = useI18n();
   const [name, setName] = useState(item.name);
   const [spec, setSpec] = useState(item.specification);
   const [category, setCategory] = useState(item.category);
   const [urgent, setUrgent] = useState(item.is_urgent);
+  const [imageUrl, setImageUrl] = useState<string | null>(item.image_url ?? null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  const resolvedPhotoUrl = resolveMediaUrl(imageUrl);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingPhoto(true);
+    setPhotoError(null);
+    try {
+      const dataUrl = await compressImageToDataUrl(file, 800, 0.8);
+      const updated = await api.uploadItemImage(item.list_id, item.id, dataUrl);
+      setImageUrl(updated.image_url ?? null);
+      onItemReplaced(updated);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : t.photoUploadErr);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function handleRemovePhoto() {
+    setUploadingPhoto(true);
+    setPhotoError(null);
+    try {
+      const updated = await api.deleteItemImage(item.list_id, item.id);
+      setImageUrl(null);
+      onItemReplaced(updated);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : t.photoUploadErr);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,8 +144,16 @@ export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-11 h-11 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
-              <ProductIcon name={name || item.name} category={category} className="w-8 h-8" />
+            <span className="w-11 h-11 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0">
+              {resolvedPhotoUrl ? (
+                <img
+                  src={resolvedPhotoUrl}
+                  alt={name || item.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <ProductIcon name={name || item.name} category={category} className="w-8 h-8" />
+              )}
             </span>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white truncate">{t.editItemTitle}</h2>
@@ -96,6 +167,108 @@ export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* Inputs ocultos de cámara y galería */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+
+        {/* Foto del producto para localizarlo en el súper */}
+        <div className="space-y-2">
+          <label className="block text-xs font-medium text-slate-400">
+            {t.photoLabel}
+          </label>
+
+          {resolvedPhotoUrl ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => onZoomImage({ url: resolvedPhotoUrl, title: name || item.name })}
+                className="relative w-full h-36 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 group cursor-pointer block"
+              >
+                <img
+                  src={resolvedPhotoUrl}
+                  alt={name || item.name}
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/80 border border-slate-700 text-[11px] font-medium text-white">
+                  <ZoomIn className="w-3.5 h-3.5 text-emerald-400" />
+                  {t.zoomPhotoTitle}
+                </span>
+              </button>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  disabled={uploadingPhoto}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="h-10 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/40 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-emerald-400" />
+                  {t.cameraBtn}
+                </button>
+                <button
+                  type="button"
+                  disabled={uploadingPhoto}
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="h-10 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/40 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ImageIcon className="w-4 h-4 text-cyan-400" />
+                  {t.galleryBtn}
+                </button>
+                <button
+                  type="button"
+                  disabled={uploadingPhoto}
+                  onClick={handleRemovePhoto}
+                  className="h-10 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-medium text-rose-300 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {t.removePhotoBtn}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => cameraInputRef.current?.click()}
+                className="h-11 rounded-2xl bg-slate-950 border border-dashed border-slate-700 hover:border-emerald-500/60 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                {uploadingPhoto ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                ) : (
+                  <Camera className="w-4 h-4 text-emerald-400" />
+                )}
+                <span>{uploadingPhoto ? t.uploadingPhoto : t.cameraBtn}</span>
+              </button>
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => galleryInputRef.current?.click()}
+                className="h-11 rounded-2xl bg-slate-950 border border-dashed border-slate-700 hover:border-cyan-500/60 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <ImageIcon className="w-4 h-4 text-cyan-400" />
+                <span>{t.galleryBtn}</span>
+              </button>
+            </div>
+          )}
+
+          {photoError && (
+            <p className="text-xs text-rose-400">{photoError}</p>
+          )}
         </div>
 
         {/* Nombre */}
@@ -180,7 +353,7 @@ export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
         <div className="flex items-center gap-2.5 pt-2">
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || uploadingPhoto}
             onClick={handleDelete}
             className="h-12 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
           >
@@ -189,7 +362,7 @@ export function ItemEditSheet({ item, onSave, onDelete, onClose }: Props) {
           </button>
           <button
             type="submit"
-            disabled={saving || !name.trim()}
+            disabled={saving || uploadingPhoto || !name.trim()}
             className="flex-1 h-12 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <Check className="w-5 h-5" />

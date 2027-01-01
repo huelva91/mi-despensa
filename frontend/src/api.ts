@@ -279,6 +279,7 @@ export const api = {
       specification?: string;
       category?: string;
       icon?: string;
+      image_url?: string | null;
       is_urgent?: boolean;
     }
   ) =>
@@ -299,13 +300,24 @@ export const api = {
     patch: Partial<
       Pick<
         ShoppingItem,
-        "name" | "specification" | "category" | "icon" | "is_purchased" | "is_urgent"
+        "name" | "specification" | "category" | "icon" | "image_url" | "is_purchased" | "is_urgent"
       >
     >
   ) =>
     request<ShoppingItem>(`/api/lists/${listId}/items/${itemId}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
+    }),
+
+  uploadItemImage: (listId: string, itemId: string, imageData: string) =>
+    request<ShoppingItem>(`/api/lists/${listId}/items/${itemId}/image`, {
+      method: "POST",
+      body: JSON.stringify({ image_data: imageData }),
+    }),
+
+  deleteItemImage: (listId: string, itemId: string) =>
+    request<ShoppingItem>(`/api/lists/${listId}/items/${itemId}/image`, {
+      method: "DELETE",
     }),
 
   deleteItem: (listId: string, itemId: string) =>

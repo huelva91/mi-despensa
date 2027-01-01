@@ -14,6 +14,7 @@ from app.models import ItemStat, ListInvite, ListMember, ShoppingItem, ShoppingL
 from app.realtime import realtime_manager
 from app.schemas import (
     FavoriteItemOut,
+    ItemImageUploadRequest,
     JoinListRequest,
     ListInviteOut,
     ListMemberOut,
@@ -38,6 +39,7 @@ from app.services import (
     notify_list_change,
     upsert_single_item,
 )
+from app.uploads import delete_uploaded_image, save_base64_image
 
 router = APIRouter(prefix="/api/lists", tags=["lists"])
 
@@ -426,6 +428,7 @@ async def add_single_item(
         specification=body.specification,
         category=body.category,
         icon=body.icon,
+        image_url=body.image_url,
         is_urgent=body.is_urgent,
     )
     await db.commit()
@@ -493,6 +496,11 @@ async def update_item(
         item.category = body.category.strip()
     if body.icon is not None:
         item.icon = body.icon.strip()
+    if body.image_url is not None:
+        clean_img = body.image_url.strip() or None
+        if clean_img != item.image_url:
+            delete_uploaded_image(item.image_url)
+            item.image_url = clean_img
     if body.is_purchased is not None:
         item.is_purchased = body.is_purchased
         if body.is_purchased:
@@ -528,10 +536,82 @@ async def delete_item(
     if not item:
         raise HTTPException(status_code=404, detail="Producto no encontrado.")
 
+    old_img = item.image_url
     await db.delete(item)
     await db.commit()
+    delete_uploaded_image(old_img)
     await notify_list_change(db, lst.id, "items_changed")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{list_id}/items/{item_id}/image", response_model=ShoppingItemOut)
+async def upload_item_image(
+    list_id: str,
+    item_id: str,
+    body: ItemImageUploadRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ShoppingItemOut:
+    """Guarda una foto del producto para localizarlo fácilmente en el supermercado."""
+    lst = await get_user_list_by_id(db, current_user.id, list_id)
+    if not lst:
+        raise HTTPException(status_code=404, detail="Lista no encontrada.")
+
+    item = (
+        await db.execute(
+            select(ShoppingItem).where(
+                ShoppingItem.id == item_id, ShoppingItem.list_id == lst.id
+            )
+        )
+    ).scalar_one_or_none()
+    if not item:
+        raise HTTPException(status_code=404, detail="Producto no encontrado.")
+
+    try:
+        new_url = save_base64_image(body.image_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    old_url = item.image_url
+    item.image_url = new_url
+    item.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(item)
+    delete_uploaded_image(old_url)
+    await notify_list_change(db, lst.id, "items_changed")
+    return ShoppingItemOut.model_validate(item)
+
+
+@router.delete("/{list_id}/items/{item_id}/image", response_model=ShoppingItemOut)
+async def remove_item_image(
+    list_id: str,
+    item_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ShoppingItemOut:
+    """Elimina la foto personalizada de un producto."""
+    lst = await get_user_list_by_id(db, current_user.id, list_id)
+    if not lst:
+        raise HTTPException(status_code=404, detail="Lista no encontrada.")
+
+    item = (
+        await db.execute(
+            select(ShoppingItem).where(
+                ShoppingItem.id == item_id, ShoppingItem.list_id == lst.id
+            )
+        )
+    ).scalar_one_or_none()
+    if not item:
+        raise HTTPException(status_code=404, detail="Producto no encontrado.")
+
+    old_url = item.image_url
+    item.image_url = None
+    item.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(item)
+    delete_uploaded_image(old_url)
+    await notify_list_change(db, lst.id, "items_changed")
+    return ShoppingItemOut.model_validate(item)
 
 
 @router.delete("/{list_id}/purchased", status_code=status.HTTP_204_NO_CONTENT)

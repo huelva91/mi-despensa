@@ -68,6 +68,7 @@ class TestLixtaAPI(unittest.TestCase):
         db_file = os.path.join(self.tmpdir.name, "test.db")
 
         os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{db_file}"
+        os.environ["UPLOAD_DIR"] = os.path.join(self.tmpdir.name, "uploads")
         os.environ["ALEXA_VERIFY_SIGNATURE"] = "false"
         os.environ["GOOGLE_CLIENT_ID"] = "test-google-client-id.apps.googleusercontent.com"
         os.environ["ALEXA_OAUTH_CLIENT_ID"] = "lixta-alexa"
@@ -493,6 +494,46 @@ class TestLixtaAPI(unittest.TestCase):
         self.assertEqual(oauth_en.status_code, 200)
         self.assertIn("Link with Alexa", oauth_en.text)
         self.assertIn("Authorize & link Alexa", oauth_en.text)
+
+    def test_item_photo_upload_serve_and_delete(self):
+        headers = self._login_admin()
+        list_id = self.client.get("/api/lists", headers=headers).json()[0]["id"]
+
+        created = self.client.post(
+            f"/api/lists/{list_id}/items",
+            headers=headers,
+            json={"name": "Champú verde", "specification": "1 bote"},
+        ).json()
+        item_id = created["id"]
+        self.assertIsNone(created["image_url"])
+
+        # 1x1 valid PNG data URL
+        tiny_png_b64 = (
+            "data:image/png;base64,"
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        )
+        up = self.client.post(
+            f"/api/lists/{list_id}/items/{item_id}/image",
+            headers=headers,
+            json={"image_data": tiny_png_b64},
+        )
+        self.assertEqual(up.status_code, 200)
+        img_url = up.json()["image_url"]
+        self.assertTrue(img_url.startswith("/api/uploads/"))
+
+        # Serve image directly
+        served = self.client.get(img_url)
+        self.assertEqual(served.status_code, 200)
+        self.assertGreater(len(served.content), 20)
+
+        # Remove image and verify file is deleted
+        removed = self.client.delete(
+            f"/api/lists/{list_id}/items/{item_id}/image",
+            headers=headers,
+        )
+        self.assertEqual(removed.status_code, 200)
+        self.assertIsNone(removed.json()["image_url"])
+        self.assertEqual(self.client.get(img_url).status_code, 404)
 
 
 if __name__ == "__main__":
